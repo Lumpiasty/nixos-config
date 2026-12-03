@@ -6,8 +6,6 @@
   config = lib.mkIf (config.lumpiastyHome.enablePcApps && osConfig.lumpiasty.pc) {
     home.packages = with pkgs; [
       vesktop
-      # Manual update, not yet in nixpkgs as for now
-      spotify
       inkscape
       qtpass
       signal-desktop
@@ -15,6 +13,8 @@
       thunderbird
       pwgen
       siyuan
+    ] ++ lib.filter (lib.meta.availableOn pkgs.stdenv.hostPlatform) [
+      spotify
     ];
     programs.librewolf.enable = true;
 

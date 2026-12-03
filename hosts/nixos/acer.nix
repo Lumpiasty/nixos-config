@@ -117,7 +117,7 @@ rec {
     (pkgs.linuxPackages.acer-wmi-ext.override {
       kernel = boot.kernelPackages.kernel;
     })
-    # (pkgs.callPackage ../pkgs/ms912x/ms912x.nix { 
+    # (pkgs.callPackage ../../pkgs/ms912x/ms912x.nix { 
     #   kernel = boot.kernelPackages.kernel; 
     # })
   ];

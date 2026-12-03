@@ -61,26 +61,40 @@
       url = "github:nix-darwin/nix-darwin/master";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    nixos-apple-silicon = {
+      url = "github:nix-community/nixos-apple-silicon";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    steam-asahi = {
+      url = "github:thatwhichisdev/steam-asahi";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     homebrew = {
       url = "github:koalalorenzo/home-manager-brew";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
   
-  outputs = { self, nixos-hardware, nix-darwin, ... }@inputs:
+  outputs = { self, nixos-hardware, nix-darwin, nixos-apple-silicon, ... }@inputs:
     {
       nixosConfigurations = 
         let
           mkNixosSystem = import lib/mkNixosSystem.nix inputs;
         in
           with nixos-hardware.nixosModules; {
-            x260 = mkNixosSystem lenovo-thinkpad-x260 hosts/x260.nix;
-            acer = mkNixosSystem {} hosts/acer.nix;
-            gaming-pc = mkNixosSystem {} hosts/gaming-pc.nix;
+            x260 = mkNixosSystem lenovo-thinkpad-x260 hosts/nixos/x260.nix;
+            acer = mkNixosSystem {} hosts/nixos/acer.nix;
+            gaming-pc = mkNixosSystem {} hosts/nixos/gaming-pc.nix;
+            m1 = mkNixosSystem {
+              imports = [
+                nixos-apple-silicon.nixosModules.apple-silicon-support
+                inputs.steam-asahi.nixosModules.default
+              ];
+            } hosts/nixos/m1.nix;
           };
       darwinConfigurations."MacBook-Pro-Macbook" = nix-darwin.lib.darwinSystem {
         modules = [
-          ((import ./hosts/macbook.nix) self)
+          ((import ./hosts/darwin/macbook.nix) self)
           inputs.home-manager.darwinModules.home-manager
           {
               home-manager.useGlobalPkgs = true;

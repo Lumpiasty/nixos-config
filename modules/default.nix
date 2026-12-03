@@ -8,6 +8,7 @@
     hardware/amd-cpu.nix
     hardware/no-mitigations.nix
     hardware/acer-undervolt.nix
+    hardware/apple-silicon.nix
 
     system/nixpkgs.nix
     system/location.nix

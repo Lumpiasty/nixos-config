@@ -24,6 +24,7 @@ nixpkgs.lib.nixosSystem {
     inherit plasma-manager;
     inherit acer-wmi-ext;
     inherit nixpkgs-linuxeol;
+    inherit nix-cachyos-kernel;
   };
   modules = [
     {

@@ -80,8 +80,9 @@
       nodejs_24
       codex
       claude-code
-      winbox4
       dua
+    ] ++ lib.filter (lib.meta.availableOn pkgs.stdenv.hostPlatform) [
+      winbox4
     ];
 
     # Inject opencode auth plugins into the user's opencode.json without

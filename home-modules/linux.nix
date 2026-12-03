@@ -22,7 +22,6 @@
       vlc
       gimp
       ventoy-full-qt
-      teamspeak6-client
       (
         runCommand "libreoffice-qt-stable" {
           buildInputs = [ makeWrapper ];
@@ -37,6 +36,8 @@
             --set SAL_USE_VCLPLUGIN kf6 --set QT_QPA_PLATFORM xcb
         ''
       )
+    ] ++ lib.filter (lib.meta.availableOn pkgs.stdenv.hostPlatform) [
+      teamspeak6-client
     ]);
   };
 }
