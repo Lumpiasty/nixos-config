@@ -12,6 +12,7 @@ in
     daemonIOSchedClass = "idle";
     daemonCPUSchedPolicy = "idle";
     settings.trusted-users = [ "root" "user" ];
+    optimise.automatic = true;
   };
 
   # Clean up nix store from old configurations usinx nix-sweep
