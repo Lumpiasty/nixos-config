@@ -7,7 +7,7 @@
   # Identity
   networking.hostName = "m1";
   # Generate a new one before install: head -c4 /dev/urandom | od -A none -t x4
-  networking.hostId = "a1b2c3d4"; # TODO: replace
+  networking.hostId = "eee4fa71";
 
   nixpkgs.hostPlatform = "aarch64-linux";
 
@@ -47,38 +47,34 @@
   boot.zfs.requestEncryptionCredentials = true;
 
   # Swap
-  swapDevices = [
-    { device = "/dev/disk/by-partlabel/SWAP"; randomEncryption.enable = true; }
-  ];
+  # swapDevices = [
+  #   { device = "/dev/disk/by-partlabel/SWAP"; randomEncryption.enable = true; }
+  # ];
 
   # Storage
   fileSystems."/" =
     {
       device = "m1-ssd/root";
       fsType = "zfs";
-      options = [ "zfsutil" ];
     };
   fileSystems."/nix" =
     {
       device = "m1-ssd/nix";
       fsType = "zfs";
-      options = [ "zfsutil" ];
     };
   fileSystems."/var" =
     {
       device = "m1-ssd/var";
       fsType = "zfs";
-      options = [ "zfsutil" ];
     };
   fileSystems."/home" =
     {
       device = "m1-ssd/home";
       fsType = "zfs";
-      options = [ "zfsutil" ];
     };
 
   fileSystems."/boot" =
-    { device = "/dev/disk/by-uuid/XXXX-XXXX"; # TODO: Asahi ESP uuid (blkid)
+    { device = "/dev/disk/by-uuid/23CF-0A05";
       fsType = "vfat";
       options = [ "fmask=0077" "dmask=0077" ];
     };
@@ -122,6 +118,8 @@
   nixpkgs.config.problems.handlers = lib.mkIf config.programs.steam-asahi.enable {
     "gtk+".broken = "warn";
   };
+
+  networking.networkmanager.wifi.backend = "iwd";
 
   # This value determines the NixOS release from which the default
   # settings for stateful data, like file locations and database versions

@@ -7,7 +7,7 @@
   lanzaboote,
   claude-code,
   nix-sweep,
-  peerix,
+  #peerix,
   acer-wmi-ext,
   nix-skills,
   nixpkgs-linuxeol,
@@ -39,7 +39,7 @@ nixpkgs.lib.nixosSystem {
     hardwareConfig
     home-manager.nixosModules.home-manager
     nix-sweep.nixosModules.default
-    peerix.nixosModules.peerix
+    #peerix.nixosModules.peerix
     ../modules
     hostConfig
   ];

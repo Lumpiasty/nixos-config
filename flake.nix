@@ -41,9 +41,9 @@
       url = "github:jzbor/nix-sweep/main";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    peerix = {
-      url = "git+ssh://git@gitea.lumpiasty.xyz/Lumpiasty/peerix.git"; # fork of github:sophronesis/peerix
-    };
+    #peerix = {
+    #  url = "git+ssh://git@gitea.lumpiasty.xyz/Lumpiasty/peerix.git"; # fork of github:sophronesis/peerix
+    #};
     acer-wmi-ext = {
       url = "github:Lumpiasty/acer-wmi-ext/main";
       inputs.nixpkgs.follows = "nixpkgs";
