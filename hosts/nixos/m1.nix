@@ -111,7 +111,7 @@
   # downloaded from Valve at runtime; x86 games need ARM64 Proton.
   # Experimental, enable after the base system is installed.
   programs.steam-asahi = {
-    enable = false;
+    enable = true;
     users = [ "user" ];
   };
   # Steam's runtime still needs gtk2, which nixpkgs marks broken ahead of removal
