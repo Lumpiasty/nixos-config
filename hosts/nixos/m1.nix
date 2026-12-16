@@ -47,9 +47,9 @@
   boot.zfs.requestEncryptionCredentials = true;
 
   # Swap
-  # swapDevices = [
-  #   { device = "/dev/disk/by-partlabel/SWAP"; randomEncryption.enable = true; }
-  # ];
+  swapDevices = [
+    { device = "/dev/zvol/m1-ssd/swap"; randomEncryption.enable = true; }
+  ];
 
   # Storage
   fileSystems."/" =
