@@ -29,7 +29,7 @@
     # services.xserver.libinput.enable = true;
 
     # Use wayland in electron apps
-    environment.sessionVariables.NIXOS_OZONE_WL = "1";
+    # environment.sessionVariables.NIXOS_OZONE_WL = "1";
   };
 
 }

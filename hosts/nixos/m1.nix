@@ -92,8 +92,28 @@
     laptop = true;
     gaming = false; # steam is x86_64-only, see appleSilicon.x86Emulation
     appleSilicon.x86Emulation = true;
-    # x86-only apps, run via muvm + FEX (unfree ones need an x86 builder, e.g. acer)
-    # appleSilicon.x86Packages = p: [ p.teamspeak6-client p.spotify p.winbox4 ];
+    # x86-only apps, run in muvm (FEX by default).
+    # Chromium/CEF apps don't work under FEX yet: their helper processes crash
+    # (FEX-Emu/FEX#5847, #5453, #2336); box64 handles teamspeak6-client.
+    # teamspeak3 (pkgs/teamspeak3, QtWebEngine ~Chromium 87) works under FEX.
+    appleSilicon.x86Packages = p: [
+      p.winbox4
+      p.teamspeak3
+      {
+        package = p.teamspeak6-client;
+        emu = "box";
+        # Go's signal-based preemption crashes its Go parts under emulation
+        env = [ "GODEBUG=asyncpreemptoff=1" ];
+      }
+    ];
+    # box64 directly on the host: spotify hangs without a window in muvm
+    # (with FEX and box64 alike), but runs here with software rendering
+    appleSilicon.x86HostPackages = p: [
+      { package = p.spotify; args = [ "--disable-gpu" ]; }
+    ];
+    # Full x86_64 VM wrapper (qemu-system TCG, modules/hardware/x86-vm-wrapper.nix)
+    # is still available as a slow fallback, e.g.
+    # appleSilicon.x86VmPackages = p: [ p.teamspeak6-client ];
     enableTailscale = true;
     ipv6Mostly = true;
     scx = false;

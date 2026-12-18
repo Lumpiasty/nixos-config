@@ -13,9 +13,11 @@
       thunderbird
       pwgen
       siyuan
-    ] ++ lib.filter (lib.meta.availableOn pkgs.stdenv.hostPlatform) [
-      spotify
-    ];
+    ] ++ (if lib.meta.availableOn pkgs.stdenv.hostPlatform spotify
+      then [ spotify ]
+      # native client where the official one isn't available (aarch64);
+      # x86 Spotify doesn't run under FEX
+      else [ spotifast ]);
     programs.librewolf.enable = true;
 
     # services.flatpak.remotes = [{
