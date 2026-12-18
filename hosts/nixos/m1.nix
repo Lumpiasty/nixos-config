@@ -120,6 +120,21 @@ in
     services.pulseaudio.support32Bit = lib.mkForce false;
     # Aurora's steam registers game processes with gamemoded when it's available
     programs.gamemode.enable = true;
+
+    # x86 apps (appleSilicon.x86Packages) without muvm too: on the host in a
+    # 4K page process tree, through Aurora's FEX (or box64), with Aurora's x86
+    # Mesa (same commit as the host driver; nixpkgs' Mesa falls back to
+    # llvmpipe on this kernel), patched to load nixpkgs' x86 libraries.
+    lumpiasty.appleSilicon = {
+      x86Runner = "userpages";
+      userpagesPackage = aurora.packages.aarch64-linux.userpages;
+      fexPackage = aurora.packages.aarch64-linux.fex;
+      x86Mesa = p: p.callPackage ../../pkgs/aurora-mesa-x86 {
+        # build natively, see the package
+        inherit (pkgs) runCommand patchelf binutils-unwrapped;
+        guestMesa = aurora.packages.x86_64-linux.fex-mesa;
+      };
+    };
   };
 
   # Swap

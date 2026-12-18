@@ -15,21 +15,24 @@ let
     overlays = config.nixpkgs.overlays;
   };
 
-  # muvm's init links the host's (aarch64) /run/opengl-driver into the guest,
-  # which x86 processes can't load, so point GL/Vulkan loaders at x86 Mesa.
-  # It contains the asahi drivers, used over DRM native context inside the VM.
-  mesaX86 = pkgsX86.mesa;
-  muvmEnv = lib.concatMapStringsSep " " (e: "-e ${lib.escapeShellArg e}") [
-    # muvm only forwards a fixed set of host variables; inherit USER as some
-    # wrappers need it (e.g. nixpkgs winbox4's winbox-migrate)
-    "USER"
+  useMuvm = cfg.x86Runner == "muvm";
+
+  # The host's /run/opengl-driver is aarch64 (muvm's init also links it into
+  # the guest), which x86 processes can't load, so point GL/Vulkan loaders at
+  # x86 Mesa: by default nixpkgs' with the asahi drivers, used over DRM native
+  # context inside muvm; with userpages, it drives the GPU directly.
+  mesaX86 = cfg.x86Mesa pkgsX86;
+  mesaEnv = [
     "LD_LIBRARY_PATH=${mesaX86}/lib"
     "LIBGL_DRIVERS_PATH=${mesaX86}/lib/dri"
     "GBM_BACKENDS_PATH=${mesaX86}/lib/gbm"
     "__GLX_VENDOR_LIBRARY_NAME=mesa"
     "__EGL_VENDOR_LIBRARY_FILENAMES=${mesaX86}/share/glvnd/egl_vendor.d/50_mesa.json"
-    "VK_DRIVER_FILES=${mesaX86}/share/vulkan/icd.d/asahi_icd.x86_64.json"
+    "VK_DRIVER_FILES=${mesaX86}/share/vulkan/icd.d/${mesaX86.vulkanIcd or "asahi_icd.x86_64.json"}"
   ];
+  # muvm only forwards a fixed set of host variables; inherit USER as some
+  # wrappers need it (e.g. nixpkgs winbox4's winbox-migrate)
+  muvmEnv = [ "USER" ] ++ mesaEnv;
 
   box64 = pkgs.box64-git;
   # box64 runs x86 libraries itself (from the Nix store) instead of swapping in
@@ -41,32 +44,45 @@ let
     if lib.isDerivation entry then { package = entry; emu = "fex"; env = [ ]; args = [ ]; }
     else entry;
 
-  # Wrap every bin/* of an x86 package to run inside muvm, and carry over
+  # Wrap every bin/* of an x86 package to run with 4K pages, and carry over
   # share/ (icons etc.) with .desktop files pointing at the wrappers.
-  # All launches (and steam-asahi) share one muvm VM, which always registers
-  # FEX as binfmt handler. box64 apps are started through box64 explicitly;
-  # box64 then runs the app's own execs of x86 programs itself.
+  # - muvm: all launches (and steam-asahi) share one muvm VM, which always
+  #   registers FEX as binfmt handler.
+  # - userpages: on the host in a 4K page process tree (kernel with
+  #   per-process page sizes), FEX started explicitly. FEX runs the app's own
+  #   execs of x86 programs (and scripts) itself, without binfmt.
+  # box64 apps are started through box64 explicitly; box64 then runs the
+  # app's own execs of x86 programs itself.
   wrapX86 = entry:
     let
       e = normalize entry;
-      env = muvmEnv + " " + lib.concatMapStringsSep " " (v: "-e ${lib.escapeShellArg v}")
-        (lib.optionals (e.emu == "box") box64Env ++ e.env);
+      env = (if useMuvm then muvmEnv else mesaEnv)
+        ++ lib.optionals (e.emu == "box") box64Env ++ e.env;
+      launch =
+        if useMuvm then
+          "${pkgs.muvm}/bin/muvm --emu=fex "
+          + lib.concatMapStringsSep " " (v: "-e ${lib.escapeShellArg v}") env + " --"
+        else
+          "${cfg.userpagesPackage}/bin/userpages 4k ${pkgs.coreutils}/bin/env "
+          + lib.escapeShellArgs env;
     in
-    copyShare e.package (pkgs.runCommand "${e.package.pname or e.package.name}-muvm" { } ''
+    copyShare e.package (pkgs.runCommand "${e.package.pname or e.package.name}-x86" { } ''
       mkdir -p $out/bin
       for f in ${e.package}/bin/*; do
         n=$(basename "$f")
         cmd=$f
-        ${lib.optionalString (e.emu == "box") ''
+        ${if e.emu == "box" then ''
           # scripts (makeWrapper wrappers) are x86 bash scripts: run their interpreter
           if [ "$(head -c2 "$f")" = "#!" ]; then
             cmd="$(head -n1 "$f" | sed 's/^#! *//; s/ .*//') $f"
           fi
           cmd="${box64}/bin/box64 $cmd"
+        '' else lib.optionalString (!useMuvm) ''
+          cmd="${cfg.fexPackage}/bin/FEX $cmd"
         ''}
         cat > "$out/bin/$n" <<EOF
       #!${pkgs.runtimeShell}
-      exec ${pkgs.muvm}/bin/muvm --emu=fex ${env} -- $cmd ${lib.escapeShellArgs e.args} "\$@"
+      exec ${launch} $cmd ${lib.escapeShellArgs e.args} "\$@"
       EOF
         chmod +x "$out/bin/$n"
       done
@@ -131,7 +147,7 @@ let
       emu = lib.mkOption {
         type = lib.types.enum [ "fex" "box" ];
         default = "fex";
-        description = "x86 emulator inside muvm: FEX (the VM's binfmt handler), or box64, started explicitly.";
+        description = "x86 emulator: FEX (muvm: the VM's binfmt handler; userpages: started explicitly), or box64, started explicitly.";
       };
     };
   });
@@ -151,10 +167,49 @@ in
         p: [ p.winbox4 { package = p.teamspeak6-client; emu = "box"; } ]
       '';
       description = ''
-        x86_64-linux packages to install, wrapped to run inside muvm (4K pages,
-        host GPU via DRM native context) through FEX, or box64 with emu = "box".
+        x86_64-linux packages to install, wrapped to run with 4K pages (see
+        x86Runner) through FEX, or box64 with emu = "box".
         Entries are packages or { package; emu; env; args; }.
         Receives the x86_64-linux package set.
+      '';
+    };
+
+    x86Runner = lib.mkOption {
+      type = lib.types.enum [ "muvm" "userpages" ];
+      default = "muvm";
+      description = ''
+        How x86Packages get 4K pages: inside muvm (host GPU via DRM native
+        context), or on the host with `userpages 4k` (userpagesPackage),
+        which needs a kernel with per-process page sizes (Aurora's).
+      '';
+    };
+
+    userpagesPackage = lib.mkOption {
+      type = lib.types.nullOr lib.types.package;
+      default = null;
+      description = "Package providing bin/userpages, for x86Runner = \"userpages\".";
+    };
+
+    fexPackage = lib.mkOption {
+      type = lib.types.package;
+      default = pkgs.fex;
+      defaultText = lib.literalExpression "pkgs.fex";
+      description = ''
+        FEX installed on the host, and used by x86Runner = "userpages".
+        (muvm uses its own.)
+      '';
+    };
+
+    x86Mesa = lib.mkOption {
+      type = lib.types.functionTo lib.types.package;
+      default = p: p.mesa;
+      defaultText = lib.literalExpression "p: p.mesa";
+      description = ''
+        x86_64 Mesa for x86Packages, given the x86_64-linux package set. Needs
+        lib/, lib/dri, lib/gbm, share/glvnd/egl_vendor.d/50_mesa.json and a
+        Vulkan ICD manifest named by passthru.vulkanIcd (default
+        asahi_icd.x86_64.json). With userpages it drives the GPU directly, so
+        it has to speak the running kernel's GPU interface.
       '';
     };
 
@@ -176,12 +231,17 @@ in
   };
 
   config = lib.mkIf cfg.x86Emulation {
-    environment.systemPackages = [ pkgs.muvm pkgs.fex ]
+    assertions = [{
+      assertion = useMuvm || cfg.userpagesPackage != null;
+      message = "lumpiasty.appleSilicon.x86Runner = \"userpages\" needs userpagesPackage.";
+    }];
+    environment.systemPackages = [ cfg.fexPackage ]
+      ++ lib.optional useMuvm pkgs.muvm
       ++ map wrapX86 (cfg.x86Packages pkgsX86)
       ++ map wrapX86Host (cfg.x86HostPackages pkgsX86);
     hardware.graphics.enable = true;
     # libkrun needs /dev/kvm
-    users.users.user = lib.mkIf config.lumpiasty.users.user {
+    users.users.user = lib.mkIf (useMuvm && config.lumpiasty.users.user) {
       extraGroups = [ "kvm" ];
     };
   };
