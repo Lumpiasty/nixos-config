@@ -106,14 +106,6 @@
         env = [ "GODEBUG=asyncpreemptoff=1" ];
       }
     ];
-    # box64 directly on the host: spotify hangs without a window in muvm
-    # (with FEX and box64 alike), but runs here with software rendering
-    appleSilicon.x86HostPackages = p: [
-      { package = p.spotify; args = [ "--disable-gpu" ]; }
-    ];
-    # Full x86_64 VM wrapper (qemu-system TCG, modules/hardware/x86-vm-wrapper.nix)
-    # is still available as a slow fallback, e.g.
-    # appleSilicon.x86VmPackages = p: [ p.teamspeak6-client ];
     enableTailscale = true;
     ipv6Mostly = true;
     scx = false;
