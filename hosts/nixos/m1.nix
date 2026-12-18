@@ -13,6 +13,8 @@ let
     overlays = [ aurora.inputs.apple-silicon.overlays.default aurora.overlays.default ];
     config.problems.handlers."gtk+".broken = "warn";
   };
+  # As Aurora's flake builds its speaker packages (they embed amixer)
+  auroraSpeakerPkgs = auroraPkgs.extend (final: _: { alsa-utils = final.aurora-alsa-utils; });
 
   # Upstream ZFS often lags behind the kernel version, so build CachyOS's ZFS
   # fork (which tracks the newest kernels) against the kernel.
@@ -70,6 +72,42 @@ in
   hardware.asahi.setupAsahiSound = false;
   hardware.bluetooth.enable = true;
 
+  # Speakers: speakersafetyd + Asahi's speaker DSP graph instead of Aurora's
+  # default speakerguardd v2, which doesn't qualify the J314 yet (no
+  # "protected playback row" for AID8, no tuning bundle), leaving the speakers
+  # at the kernel's safe floor. The hardware module has no switch for this, so
+  # as aurora.speakers.stack = "speakersafetyd" does in nixos-aurora's
+  # modules/audio.nix:
+  # - v2 and its upgrade units masked;
+  # - speakersafetyd, its kernel interlock armed by aurora-speaker-stack
+  #   (which refuses unless speaker-stack.conf selects it and WirePlumber's
+  #   speaker DSP chain is complete);
+  # - Asahi's speaker graphs, FIRs and raw speaker volume lock in WirePlumber.
+  systemd.services = lib.genAttrs [
+    "speakerguardd-v2" "speakerguardd-v2-provision" "speakerguardd-v2-selfcheck"
+    "speakerguardd-v2-switchtest" "speakerguardd-v2-seat" "speakerguardd-v2-sleep"
+    "aurora-speaker-upgrade"
+  ] (_: { enable = false; }) // {
+    speakersafetyd = {
+      enable = true;
+      overrideStrategy = "asDropin";
+      serviceConfig.ExecStartPre = [
+        "+${auroraSpeakerPkgs.aurora-speaker-stack}/bin/aurora-speaker-stack interlock-apply"
+      ];
+    };
+  };
+  systemd.paths.speakerguardd-v2-seat.enable = false;
+  systemd.user.services.speakerguardd-v2-graph.enable = false;
+  systemd.user.services.speakerguardd-v2-session.enable = false;
+  systemd.packages = [ auroraPkgs.speakersafetyd-nixpkgs ];
+  services.udev.packages = [ auroraPkgs.speakersafetyd-nixpkgs ];
+  services.pipewire.wireplumber.configPackages = [ auroraPkgs.aurora-audio-legacy-speakers ];
+  services.pipewire.wireplumber.extraLv2Packages = [ auroraPkgs.bankstown-lv2 auroraPkgs.lsp-plugins ];
+  environment.etc."aurora/speaker-stack.conf".text = "stack=speakersafetyd\n";
+  # interlock-apply checks the WirePlumber configuration the user service reads
+  environment.etc."aurora/wireplumber-data-dirs".text =
+    "${config.systemd.user.services.wireplumber.environment.XDG_DATA_DIRS or ""}\n";
+
   # installed.nix takes aura and its Stage 2 updater from pkgs (Aurora's
   # overlay provides them in its own setup); take just those two from Aurora.
   nixpkgs.overlays = [
@@ -77,6 +115,10 @@ in
   ];
   # Fail the build if this Mac's device tree is missing from Stage 2
   aurora.stage2.requiredBoards = [ "j700" "j616s" "j614s" "j314s" ];
+  # Keep the notch rows out of the framebuffer (black bar, as on Asahi): aura
+  # shows them by default on notched panels, and the kernel follows aura's
+  # choice (chosen.aurora,show-notch). Appended to Stage 2 as aura config.
+  boot.m1n1ExtraOptions = "chosen.aurora,show-notch=0";
 
   # Bootloader.
   boot.loader.systemd-boot.enable = true;
@@ -198,6 +240,10 @@ in
         emu = "box";
         # Go's signal-based preemption crashes its Go parts under emulation
         env = [ "GODEBUG=asyncpreemptoff=1" ];
+      }
+      {
+        package = p.spotify;
+        emu = "box";
       }
     ];
     enableTailscale = true;

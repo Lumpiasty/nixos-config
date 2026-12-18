@@ -1,5 +1,20 @@
 { config, lib, pkgs, osConfig, ... }:
 
+let
+  # spotifast downloads Spotify's prebuilt Soloist player at runtime, a generic
+  # Linux binary (/lib/ld-linux-*.so, glibc, libgcc_s, libatomic) that can't
+  # run on NixOS directly. Run spotifast in an FHS environment, so Soloist (its
+  # child) finds a real dynamic loader and libraries.
+  spotifast = pkgs.buildFHSEnv {
+    name = "spotifast";
+    targetPkgs = p: [ p.spotifast p.stdenv.cc.cc.lib ];
+    runScript = "spotifast";
+    # .desktop file (Exec=spotifast, found on PATH) and icon
+    extraInstallCommands = ''
+      ln -s ${pkgs.spotifast}/share $out/share
+    '';
+  };
+in
 {
   options.lumpiastyHome.enablePcApps = lib.mkEnableOption "Enable desktop apps for this account";
 
