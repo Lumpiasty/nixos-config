@@ -1,8 +1,21 @@
-{ config, lib, pkgs, nix-cachyos-kernel, ... }:
+{ config, lib, pkgs, nix-cachyos-kernel, aurora, ... }:
 
 # Apple M1 MacBook running NixOS via nixos-apple-silicon (Asahi).
 # Boot chain: m1n1 -> U-Boot -> systemd-boot (ESP created by the Asahi installer).
 # Root on natively encrypted ZFS, like acer.
+let
+  # Upstream ZFS often lags behind the Asahi kernel version, so build CachyOS's
+  # ZFS fork (which tracks the newest kernels) against the kernel.
+  # The nix-cachyos-kernel flake only exposes x86_64-linux outputs, so we call
+  # its zfs-cachyos expression directly instead of using cachyosKernels.
+  withZfs = kernelPackages: kernelPackages.extend (final: prev: {
+    zfs_cachyos = final.callPackage "${nix-cachyos-kernel}/zfs-cachyos" {
+      # the package only uses inputs.nixpkgs to locate zfs/generic.nix
+      inputs.nixpkgs.outPath = pkgs.path;
+      variant = "linux-cachyos";
+    };
+  });
+in
 {
   # Identity
   networking.hostName = "m1";
@@ -25,26 +38,73 @@
   boot.initrd.compressor = "zstd";
   boot.initrd.compressorArgs = [ "-19" "-T0" ];
 
-  # Kernel + ZFS
-  # Upstream ZFS often lags behind the Asahi kernel version, so build CachyOS's
-  # ZFS fork (which tracks the newest kernels) against the Asahi kernel.
-  # The nix-cachyos-kernel flake only exposes x86_64-linux outputs, so we call
-  # its zfs-cachyos expression directly instead of using cachyosKernels.
-  boot.kernelPackages = lib.mkOverride 90 (
+  # Kernel + ZFS (see withZfs above)
+  boot.kernelPackages = lib.mkOverride 90 (withZfs
     (config.hardware.asahi.pkgs.linux-asahi.override {
       _kernelPatches = config.boot.kernelPatches;
-    }).extend (final: prev: {
-      zfs_cachyos = final.callPackage "${nix-cachyos-kernel}/zfs-cachyos" {
-        # the package only uses inputs.nixpkgs to locate zfs/generic.nix
-        inputs.nixpkgs.outPath = pkgs.path;
-        variant = "linux-cachyos";
-      };
-    })
-  );
+    }));
   boot.supportedFilesystems.zfs = true;
   boot.zfs.package = config.boot.kernelPackages.zfs_cachyos;
   # Prompt for the pool passphrase in initrd
   boot.zfs.requestEncryptionCredentials = true;
+
+  # Aurora's binary cache (kernel, Mesa) for the aurora specialisation below.
+  # Set in the base system, since builds use the running system's nix config.
+  nix.settings.extra-substituters = [ "https://pkgs.aurorasilicon.org/nixos-aurora/cache" ];
+  nix.settings.extra-trusted-public-keys = [
+    (lib.removeSuffix "\n" (builtins.readFile "${aurora}/keys/cache.pub"))
+  ];
+
+  # Second boot entry: Aurora Silicon's kernel (github:aurora-silicon/nixos-aurora)
+  # with per-process page sizes: 4K userspace (FEX, x86 games) on the 16K kernel,
+  # without muvm and with the GPU. Start 4K process trees with
+  # `userpages 4k COMMAND...`, e.g. `userpages 4k FEXBash`; `userpages --status`.
+  # Experimental. The default entry stays the Asahi system, which also installs
+  # the boot chain: m1n1/U-Boot on the ESP keep the Asahi kernel's device trees,
+  # so this boots Aurora's kernel against Asahi DTs.
+  # Only Aurora's kernel (+ userpages, user4k=on) and Mesa are taken; audio,
+  # firmware handling and platform tools stay nixos-apple-silicon's.
+  specialisation.aurora.configuration = { config, ... }:
+  let
+    kernel = config.aurora.hardware.packages.kernel;
+    # Aurora boots through GRUB and its kernel's `features` lack efiBootStub,
+    # which systemd-boot asserts on; the kernel itself is built with the stub.
+    auroraKernel =
+      assert lib.assertMsg ((kernel.config.CONFIG_EFI_STUB or "n") == "y")
+        "Aurora kernel lacks CONFIG_EFI_STUB, systemd-boot can't start it";
+      kernel // { features = (kernel.features or { }) // { efiBootStub = true; }; };
+  in {
+    imports = [ aurora.nixosModules.hardware ];
+    aurora.hardware = {
+      substituter.enable = false; # configured in the base system above
+      kernel.enable = true;
+      graphics.enable = true;
+      audio.enable = false;
+      firmware.enable = false;
+      platform.enable = false;
+    };
+    # Aurora's kernel, with ZFS built against it. The kernel is built with
+    # clang + BTF, which the ZFS build needs help with:
+    # - modules' BTF step (gen-btf.sh) needs llvm-objcopy on PATH;
+    # - the kernel's make flags carry CC=<unwrapped clang> (no libc headers),
+    #   which would also compile ZFS userspace; modules get KERNEL_CC anyway.
+    boot.kernelPackages = lib.mkForce
+      ((withZfs (pkgs.linuxPackagesFor auroraKernel)).extend (final: prev: {
+        zfs_cachyos = prev.zfs_cachyos.overrideAttrs (old: {
+          nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.llvmPackages_22.llvm ];
+          makeFlags = builtins.filter (flag: !(lib.hasPrefix "CC=" flag)) old.makeFlags;
+        });
+      }));
+    # nixpkgs' aggregateModules merges a .ko.cer for every module outside
+    # modules.order; Aurora's kernel ships extra/apfs.ko without one (its
+    # modules.cer is empty and signatures aren't enforced), so supply an empty one.
+    boot.extraModulePackages = [
+      (pkgs.runCommand "aurora-apfs-cer" { } ''
+        install -Dm444 /dev/null \
+          $out/lib/modules/${config.boot.kernelPackages.kernel.modDirVersion}/extra/apfs.ko.cer
+      '')
+    ];
+  };
 
   # Swap
   swapDevices = [

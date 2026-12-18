@@ -13,6 +13,7 @@
   nixpkgs-linuxeol,
   bun2nix,
   nix-cachyos-kernel,
+  aurora,
   ...
 }:
 hardwareConfig: hostConfig:
@@ -25,6 +26,7 @@ nixpkgs.lib.nixosSystem {
     inherit acer-wmi-ext;
     inherit nixpkgs-linuxeol;
     inherit nix-cachyos-kernel;
+    inherit aurora;
   };
   modules = [
     {

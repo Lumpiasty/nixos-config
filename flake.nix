@@ -5,10 +5,12 @@
     extra-substituters = [
       "https://claude-code.cachix.org"
       "https://cache.lantian.pub/lantian"
+      "https://pkgs.aurorasilicon.org/nixos-aurora/cache"
     ];
     extra-trusted-public-keys = [
       "claude-code.cachix.org-1:YeXf2aNu7UTX8Vwrze0za1WEDS+4DuI2kVeWEE4fsRk="
       "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ="
+      "aurora-nixos-1:ZxmPNEWsrzgXai+W+dlTE8cachb1xaatfXKK8X8go14="
     ];
   };
 
@@ -73,6 +75,10 @@
       url = "github:koalalorenzo/home-manager-brew";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Aurora Silicon's Apple Silicon distro, for its kernel with per-process
+    # page sizes (see hosts/nixos/m1.nix). Not following our nixpkgs, so its
+    # binary cache matches.
+    aurora.url = "github:aurora-silicon/nixos-aurora/channel-testing";
   };
   
   outputs = { self, nixos-hardware, nix-darwin, nixos-apple-silicon, ... }@inputs:
