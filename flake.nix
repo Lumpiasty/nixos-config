@@ -67,17 +67,13 @@
       url = "github:nix-community/nixos-apple-silicon";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    steam-asahi = {
-      url = "github:thatwhichisdev/steam-asahi";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     homebrew = {
       url = "github:koalalorenzo/home-manager-brew";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # Aurora Silicon's Apple Silicon distro, for its kernel with per-process
-    # page sizes (see hosts/nixos/m1.nix). Not following our nixpkgs, so its
-    # binary cache matches.
+    # Aurora Silicon's Apple Silicon stack (kernel, Mesa, audio, Stage 2) for
+    # m1, see hosts/nixos/m1.nix. Not following our nixpkgs, so its binary
+    # cache matches.
     aurora.url = "github:aurora-silicon/nixos-aurora/channel-testing";
   };
   
@@ -94,7 +90,6 @@
             m1 = mkNixosSystem {
               imports = [
                 nixos-apple-silicon.nixosModules.apple-silicon-support
-                inputs.steam-asahi.nixosModules.default
               ];
             } hosts/nixos/m1.nix;
           };
