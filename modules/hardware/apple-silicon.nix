@@ -135,12 +135,6 @@ let
       };
     };
   });
-
-  # Full-system x86_64 VM wrapper, see x86-vm-wrapper.nix
-  wrapX86Vm = import ./x86-vm-wrapper.nix {
-    inherit lib pkgs pkgsX86;
-    inherit (cfg.x86Vm) memory cpus gpu;
-  };
 in
 {
   options.lumpiasty.appleSilicon = {
@@ -179,55 +173,12 @@ in
         Receives the x86_64-linux package set.
       '';
     };
-
-    x86VmPackages = lib.mkOption {
-      type = lib.types.functionTo (lib.types.listOf (lib.types.either lib.types.package
-        (lib.types.submodule {
-          options.package = lib.mkOption { type = lib.types.package; };
-          options.args = lib.mkOption {
-            type = lib.types.listOf lib.types.str;
-            default = [ ];
-            description = "Arguments prepended to every binary of the package.";
-          };
-        })));
-      default = _: [ ];
-      example = lib.literalExpression ''
-        p: [ p.teamspeak6-client { package = p.spotify; args = [ "--disable-gpu-watchdog" ]; } ]
-      '';
-      description = ''
-        x86_64-linux packages to install, wrapped to run each in its own
-        full-system x86_64 VM (qemu-system-x86_64, TCG). For apps that break
-        under FEX (e.g. recent Chromium/CEF). Much slower, software GL only.
-        Entries are packages or { package; args; }.
-        Logs go to ~/.cache/x86vm/<binary>.log.
-        Receives the x86_64-linux package set.
-      '';
-    };
-
-    x86Vm = {
-      memory = lib.mkOption {
-        type = lib.types.str;
-        default = "4G";
-        description = "RAM for each x86VmPackages VM (qemu -m syntax).";
-      };
-      cpus = lib.mkOption {
-        type = lib.types.ints.positive;
-        default = 4;
-        description = "vCPUs for each x86VmPackages VM.";
-      };
-      gpu = lib.mkEnableOption ''
-        the host GPU in x86VmPackages VMs (experimental): virtio-gpu with DRM
-        native context, an X server on it inside the guest, and xpra forwarding
-        its windows to the host (logs in ~/.cache/x86vm/<binary>-xpra.log)
-      '';
-    };
   };
 
   config = lib.mkIf cfg.x86Emulation {
     environment.systemPackages = [ pkgs.muvm pkgs.fex ]
       ++ map wrapX86 (cfg.x86Packages pkgsX86)
-      ++ map wrapX86Host (cfg.x86HostPackages pkgsX86)
-      ++ map wrapX86Vm (cfg.x86VmPackages pkgsX86);
+      ++ map wrapX86Host (cfg.x86HostPackages pkgsX86);
     hardware.graphics.enable = true;
     # libkrun needs /dev/kvm
     users.users.user = lib.mkIf config.lumpiasty.users.user {
