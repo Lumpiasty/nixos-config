@@ -104,6 +104,22 @@ in
           $out/lib/modules/${config.boot.kernelPackages.kernel.modDirVersion}/extra/apfs.ko.cer
       '')
     ];
+    # Aurora's Steam instead of steam-asahi: Valve's native ARM64 client in a
+    # 4K page process tree (userpages, no muvm), with Aurora's ARM64 Proton
+    # (select Aurora-Proton11-9 per game) and GameMode integration; see
+    # nixos-aurora's docs/gaming.md. Reuses ~/.local/share/Steam via ~/.steam/root.
+    programs.steam-asahi.enable = lib.mkForce false;
+    programs.steam = {
+      enable = true;
+      package = aurora.packages.aarch64-linux.steam;
+    };
+    # As nixos-aurora's modules/steam.nix (not part of its hardware module):
+    # no x86-only 32-bit driver environment on ARM64.
+    hardware.graphics.enable32Bit = lib.mkForce false;
+    services.pipewire.alsa.support32Bit = lib.mkForce false;
+    services.pulseaudio.support32Bit = lib.mkForce false;
+    # Aurora's steam registers game processes with gamemoded when it's available
+    programs.gamemode.enable = true;
   };
 
   # Swap
