@@ -13,25 +13,6 @@
       };
     };
 
-    # programs.vscode = {
-    #   enable = true;
-    #   profiles.default.extensions = [
-    #     pkgs.vscode-extensions.github.copilot
-    #     pkgs.vscode-extensions.github.copilot-chat
-    #     pkgs.vscode-extensions.arrterian.nix-env-selector
-    #     pkgs.vscode-extensions.jnoortheen.nix-ide
-    #   ];
-    #   # profiles.default.userSettings = {
-    #   #   "claudeCode.claudeProcessWrapper" = "${pkgs.claude-code}/bin/claude-code";
-    #   # };
-    #   argvSettings = {
-    #     # https://github.com/microsoft/vscode/issues/262065#issue-3328712020
-    #     disable-hardware-acceleration = osConfig.networking.hostName == "acer";
-    #     # If not set, vscode errors out when starting with "argv.json incorrect"
-    #     enable-crash-reporter = false;
-    #   };
-    # };
-
     programs.vscodium = {
       enable = true;
       profiles.default.extensions = with pkgs.vscode-extensions; [
@@ -85,26 +66,6 @@
       winbox4
     ];
 
-    # Inject opencode auth plugins into the user's opencode.json without
-    # overwriting it — replaces any stale store path for each plugin and adds if absent.
-    # NOTE: opencode-antigravity-auth authenticates against Google's Antigravity
-    # backend (where consumer AI Pro/Ultra quota moved after the June 18 2026
-    # Gemini CLI/Code Assist OAuth shutdown). Using it violates Google's ToS and
-    # may get the Google account banned — accepted risk, see the plugin README.
-    # home.activation.opencodePlugins = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    #   cfg="$HOME/.config/opencode/opencode.json"
-    #   mkdir -p "$(dirname "$cfg")"
-    #   [ -f "$cfg" ] || echo '{}' > "$cfg"
-    #   tmp=$(mktemp)
-    #   ${pkgs.jq}/bin/jq \
-    #     --arg claude "file://${pkgs.opencode-claude-auth}" \
-    #     --arg antigravity "file://${pkgs.opencode-antigravity-auth}" '
-    #     .plugin = ((.plugin // [])
-    #       | map(select((test("opencode-claude-auth") or test("opencode-gemini-auth") or test("opencode-antigravity-auth")) | not))
-    #       + [$claude, $antigravity])
-    #   ' "$cfg" > "$tmp" && mv "$tmp" "$cfg"
-    # '';
-
     # SSH config
     programs.ssh = {
       enable = true;
@@ -146,22 +107,5 @@
         fi
       ''
     );
-
-    programs.opencode = {
-      # enable = true;
-      package = (
-        # Wrapping opencode to set the OPENCODE_ENABLE_EXA environment variable
-        pkgs.runCommand "opencode" {
-          buildInputs = [ pkgs.makeWrapper ];
-        } ''
-          mkdir -p $out/bin
-          makeWrapper ${pkgs.opencode}/bin/opencode $out/bin/opencode \
-            --set OPENCODE_ENABLE_EXA "1"
-          ''
-      );
-      skills = with pkgs.skills; {
-        # caveman = majiayu000."claude-skill-registry".caveman + "/";
-      };
-    };
   };
 }

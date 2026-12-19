@@ -23,7 +23,6 @@ in
     noMitigations = lib.mkEnableOption "Disable mitigations";
     acerUndervolt = lib.mkEnableOption "ryzenadj + ryzen_smu tooling for Acer 8845HS";
     enablePlasma = lib.mkEnableOption "Enable Plasma6 desktop";
-    enableGnome = lib.mkEnableOption "Enable Gnome desktop";
     enablePulseaudio = lib.mkEnableOption "Enable Pulseaudio/Pipewire";
     enableTailscale = lib.mkEnableOption "Enable Tailscale VPN";
     sshd = lib.mkEnableOption "Enable OpenSSH server";

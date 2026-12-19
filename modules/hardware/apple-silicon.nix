@@ -70,28 +70,6 @@ let
       done
     '');
 
-  # Run every bin/* of an x86 package with box64 directly on the host (16K
-  # pages, no VM). Scripts (e.g. makeWrapper wrappers) are x86 bash scripts:
-  # box64 runs their interpreter, and follows the execs from there.
-  wrapX86Host = entry:
-    let e = normalize entry; in
-    copyShare e.package (pkgs.runCommand "${e.package.pname or e.package.name}-box64" { } ''
-      mkdir -p $out/bin
-      for f in ${e.package}/bin/*; do
-        n=$(basename "$f")
-        interp=
-        if [ "$(head -c2 "$f")" = "#!" ]; then
-          interp=$(head -n1 "$f" | sed 's/^#! *//; s/ .*//')
-        fi
-        cat > "$out/bin/$n" <<EOF
-      #!${pkgs.runtimeShell}
-      export ${lib.escapeShellArgs (box64Env ++ e.env)}
-      exec ${box64}/bin/box64 $interp $f ${lib.escapeShellArgs e.args} "\$@"
-      EOF
-        chmod +x "$out/bin/$n"
-      done
-    '');
-
   # Add share/ (icons etc.) of pkg to a wrapper package, with .desktop files
   # pointing at the wrappers.
   copyShare = pkg: wrapper: pkgs.runCommand wrapper.name { } ''
@@ -112,7 +90,7 @@ let
     fi
   '';
 
-  entryType = withEmu: lib.types.either lib.types.package (lib.types.submodule {
+  entryType = lib.types.either lib.types.package (lib.types.submodule {
     options = {
       package = lib.mkOption { type = lib.types.package; };
       env = lib.mkOption {
@@ -125,7 +103,6 @@ let
         default = [ ];
         description = "Arguments prepended to every binary of the package.";
       };
-    } // lib.optionalAttrs withEmu {
       emu = lib.mkOption {
         type = lib.types.enum [ "fex" "box" ];
         default = "fex";
@@ -142,7 +119,7 @@ in
     '';
 
     x86Packages = lib.mkOption {
-      type = lib.types.functionTo (lib.types.listOf (entryType true));
+      type = lib.types.functionTo (lib.types.listOf entryType);
       default = _: [ ];
       example = lib.literalExpression ''
         p: [ p.winbox4 { package = p.teamspeak6-client; emu = "box"; } ]
@@ -181,29 +158,18 @@ in
         the running kernel's GPU interface.
       '';
     };
-
-    x86HostPackages = lib.mkOption {
-      type = lib.types.functionTo (lib.types.listOf (entryType false));
-      default = _: [ ];
-      example = lib.literalExpression ''
-        p: [ { package = p.spotify; args = [ "--disable-gpu" ]; } ]
-      '';
-      description = ''
-        x86_64-linux packages to install, wrapped to run with box64 (git, see
-        pkgs/box64-git) directly on the host: no VM, but 16K pages, which box64
-        can only partly hide (e.g. Chromium's shared memory at 4K-aligned fixed
-        addresses fails), and no x86 GPU driver. For what doesn't work with
-        userpages.
-        Entries are packages or { package; env; args; }.
-        Receives the x86_64-linux package set.
-      '';
-    };
   };
 
   config = lib.mkIf cfg.x86Emulation {
     environment.systemPackages = [ cfg.fexPackage ]
-      ++ map wrapX86 (cfg.x86Packages pkgsX86)
-      ++ map wrapX86Host (cfg.x86HostPackages pkgsX86);
+      ++ map wrapX86 (cfg.x86Packages pkgsX86);
     hardware.graphics.enable = true;
+
+    # Let nix build x86_64-linux derivations under qemu-user (binfmt), so
+    # unfree x86 apps (x86Packages, from pkgsX86) can be built without an x86
+    # machine. Free x86 dependencies are still substituted from
+    # cache.nixos.org. qemu runs 4K page guests on the 16K kernel; works for
+    # simple build steps, untested for anything heavy.
+    boot.binfmt.emulatedSystems = [ "x86_64-linux" ];
   };
 }

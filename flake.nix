@@ -16,11 +16,6 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    nixpkgs-linuxeol.url = "github:NixOS/nixpkgs/162f04bf3dd222187388bc990a8678170d594419";
-    nixos-hardware = {
-      url = "github:NixOS/nixos-hardware/master";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     home-manager = {
       url = "github:nix-community/home-manager/master";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -43,22 +38,11 @@
       url = "github:jzbor/nix-sweep/main";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    #peerix = {
-    #  url = "git+ssh://git@gitea.lumpiasty.xyz/Lumpiasty/peerix.git"; # fork of github:sophronesis/peerix
-    #};
     acer-wmi-ext = {
       url = "github:Lumpiasty/acer-wmi-ext/main";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    nix-skills = {
-      url = "github:sudosubin/nix-skills";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel";
-    bun2nix = {
-      url = "github:nix-community/bun2nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     nix-darwin = {
       url = "github:nix-darwin/nix-darwin/master";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -73,24 +57,47 @@
     aurora.url = "github:aurora-silicon/nixos-aurora/channel-testing";
   };
   
-  outputs = { self, nixos-hardware, nix-darwin, ... }@inputs:
+  outputs = { self, nix-darwin, ... }@inputs:
+    let
+      # Overlays, in application order: common to every system, then the
+      # NixOS-only ones (see mkNixosSystem), then our own packages.
+      commonOverlays = [ inputs.claude-code.overlays.default ];
+      localOverlays = import ./overlays/pkgs.nix;
+
+      # The platform comes from each host (nixpkgs.hostPlatform, set by the
+      # CPU modules or the host itself).
+      mkNixosSystem = hardwareConfig: hostConfig: inputs.nixpkgs.lib.nixosSystem {
+        specialArgs = {
+          inherit (inputs) nix-flatpak plasma-manager acer-wmi-ext nix-cachyos-kernel aurora;
+        };
+        modules = [
+          {
+            nixpkgs.overlays = commonOverlays ++ [
+              inputs.acer-wmi-ext.overlays.default
+              inputs.nix-cachyos-kernel.overlays.pinned
+            ] ++ localOverlays;
+          }
+          inputs.lanzaboote.nixosModules.lanzaboote
+          hardwareConfig
+          inputs.home-manager.nixosModules.home-manager
+          inputs.nix-sweep.nixosModules.default
+          ./modules
+          hostConfig
+        ];
+      };
+    in
     {
-      nixosConfigurations = 
-        let
-          mkNixosSystem = import lib/mkNixosSystem.nix inputs;
-        in
-          with nixos-hardware.nixosModules; {
-            x260 = mkNixosSystem lenovo-thinkpad-x260 hosts/nixos/x260.nix;
-            acer = mkNixosSystem {} hosts/nixos/acer.nix;
-            gaming-pc = mkNixosSystem {} hosts/nixos/gaming-pc.nix;
-            m1 = mkNixosSystem {
-              imports = [
-                # nixos-apple-silicon as pinned by Aurora (its docs do the same),
-                # not our own input: Aurora's modules are tested against that one
-                inputs.aurora.inputs.apple-silicon.nixosModules.apple-silicon-support
-              ];
-            } hosts/nixos/m1.nix;
-          };
+      nixosConfigurations = {
+        acer = mkNixosSystem {} ./hosts/nixos/acer.nix;
+        gaming-pc = mkNixosSystem {} ./hosts/nixos/gaming-pc.nix;
+        m1 = mkNixosSystem {
+          imports = [
+            # nixos-apple-silicon as pinned by Aurora (its docs do the same),
+            # not our own input: Aurora's modules are tested against that one
+            inputs.aurora.inputs.apple-silicon.nixosModules.apple-silicon-support
+          ];
+        } ./hosts/nixos/m1;
+      };
       darwinConfigurations."MacBook-Pro-Macbook" = nix-darwin.lib.darwinSystem {
         modules = [
           ((import ./hosts/darwin/macbook.nix) self)
@@ -107,10 +114,7 @@
                 ];
                 lumpiastyHome.macos = true;
               };
-              nixpkgs.overlays = [
-                inputs.claude-code.overlays.default
-                inputs.nix-skills.overlays.default
-              ] ++ (import ./overlays/pkgs.nix { bun2nix = inputs.bun2nix; });
+              nixpkgs.overlays = commonOverlays ++ localOverlays;
           }
         ];
       };

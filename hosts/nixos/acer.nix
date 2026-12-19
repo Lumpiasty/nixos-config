@@ -1,4 +1,4 @@
-{ config, lib, pkgs, nixpkgs-linuxeol, ... }:
+{ config, lib, pkgs, ... }:
 
 rec {
   # Identity
