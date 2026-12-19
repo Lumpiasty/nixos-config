@@ -1,4 +1,4 @@
-{ config, options, aurora, ... }:
+{ config, lib, options, pkgs, aurora, ... }:
 
 # Aurora's modules over nixos-apple-silicon, and the boot chain they install.
 let
@@ -9,6 +9,26 @@ let
     overlays = [ aurora.inputs.apple-silicon.overlays.default aurora.overlays.default ];
     config.problems.handlers."gtk+".broken = "warn";
   };
+
+  # Whether aurora-stub qualifies this Mac for a boot stub upgrade (new stub
+  # firmware + Aura Stage 1). Its table ships only in the tool's source; it's
+  # read at build time, so an Aurora update that qualifies the board shows up
+  # at the next rebuild.
+  board = "j314s";
+  stubTable = pkgs.runCommand "aurora-stub-qualified-firmware.json" { } ''
+    src=${auroraPkgs.aurora-stub-tools.src}
+    f=crates/aurora-stub/data/qualified-firmware.json
+    if [ -d "$src" ]; then
+      cp "$src/$f" "$out" 2>/dev/null || echo '{}' > "$out"
+    else
+      tar -xzf "$src" --wildcards --strip-components=1 "*/$f" 2>/dev/null \
+        && cp "$f" "$out" || echo '{}' > "$out"
+    fi
+  '';
+  stubRows = (builtins.fromJSON (builtins.readFile stubTable)).rows or null;
+  qualifiedRows = lib.filter (r: (r.board or "") == board && (r.qualified or false))
+    (if stubRows == null then [ ] else stubRows);
+  stubQualified = qualifiedRows != [ ];
 in
 {
   _module.args.auroraPkgs = auroraPkgs;
@@ -59,4 +79,26 @@ in
   boot.loader.systemd-boot.configurationLimit = 5;
   # Smaller initrds, for the same reason (Aurora's default is -1)
   boot.initrd.compressorArgs = [ "-19" "-T0" ];
+
+  # Aurora's login reminder offers the stub upgrade to every board, but
+  # aurora-stub refuses unqualified ones. Defer it (the reminder treats the
+  # file's "forever" as deferred) until the table qualifies this board; then
+  # remove the deferral, so the reminder comes back, and warn at rebuild.
+  systemd.tmpfiles.rules =
+    if stubQualified then [
+      "r /var/lib/aurora-stub/offer-deferred"
+    ] else [
+      "d /var/lib/aurora-stub 0755 root root -"
+      "f /var/lib/aurora-stub/offer-deferred 0644 root root - forever"
+    ];
+  warnings =
+    lib.optional (stubRows == null)
+      ("aurora-stub's qualification table wasn't found in its source; "
+       + "update the stub-upgrade check in hosts/nixos/m1/aurora.nix.")
+    ++ lib.optional stubQualified
+      ("aurora-stub now qualifies ${board} for stub firmware "
+       + lib.concatMapStringsSep ", " (r: "${r.firmware} (${r.build})") qualifiedRows
+       + ": the boot stub upgrade is available and the login reminder is back. "
+       + "Preview it with `sudo aurora-stub upgrade-stub --version beta --dry-run`, "
+       + "then drop this check from hosts/nixos/m1/aurora.nix.");
 }

@@ -8,6 +8,8 @@
 #
 #   aurora.nix    Aurora's modules, hardware switches, Stage 2 and bootloader
 #   kernel.nix    Aurora's kernel with ZFS
+#   memory.nix    swap and huge-page settings for 16 GB shared with the GPU
+#   mesa.nix      Aurora's Mesa with a smaller free-memory reserve
 #   speakers.nix  speakersafetyd (Aurora's default doesn't qualify this Mac)
 #   steam.nix     Aurora's native ARM64 Steam
 #   x86.nix       x86 apps through FEX/box64 in 4K page process trees
@@ -16,6 +18,8 @@
   imports = [
     ./aurora.nix
     ./kernel.nix
+    ./memory.nix
+    ./mesa.nix
     ./speakers.nix
     ./steam.nix
     ./x86.nix

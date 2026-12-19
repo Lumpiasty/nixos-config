@@ -1,8 +1,20 @@
 { ... }:
 
 {
+  # Swap on its own partition, carved out of the macOS container. The old
+  # zvol swap (sync=always, inside the encrypted pool) wrote ~8 MiB/s, far
+  # too slow for memory bursts; the NVMe underneath takes ~0.1 ms per write.
+  # Outside the encrypted pool, so encrypted with a fresh random key at every
+  # boot. NixOS reformats it each boot: the label must stay unique.
   swapDevices = [
-    { device = "/dev/zvol/m1-ssd/swap"; randomEncryption.enable = true; }
+    {
+      device = "/dev/disk/by-partlabel/NIXOS-SWAP";
+      randomEncryption = {
+        enable = true;
+        allowDiscards = true; # TRIM through dm-crypt (reveals only which blocks are free)
+      };
+      discardPolicy = "both";
+    }
   ];
 
   fileSystems."/" = { device = "m1-ssd/root"; fsType = "zfs"; };
