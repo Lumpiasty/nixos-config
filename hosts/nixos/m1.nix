@@ -109,9 +109,11 @@ in
     "${config.systemd.user.services.wireplumber.environment.XDG_DATA_DIRS or ""}\n";
 
   # installed.nix takes aura and its Stage 2 updater from pkgs (Aurora's
-  # overlay provides them in its own setup); take just those two from Aurora.
+  # overlay provides them in its own setup); take just those from Aurora:
+  # aura, its Stage 2 updater, and the U-Boot built into Stage 2 (otherwise
+  # nixos-apple-silicon's own recipe from our nixpkgs, which Aurora doesn't test).
   nixpkgs.overlays = [
-    (final: prev: { inherit (auroraPkgs) m1n1 aurora-stage2; })
+    (final: prev: { inherit (auroraPkgs) m1n1 aurora-stage2 uboot-asahi; })
   ];
   # Fail the build if this Mac's device tree is missing from Stage 2
   aurora.stage2.requiredBoards = [ "j700" "j616s" "j614s" "j314s" ];

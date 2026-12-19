@@ -63,21 +63,17 @@
       url = "github:nix-darwin/nix-darwin/master";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    nixos-apple-silicon = {
-      url = "github:nix-community/nixos-apple-silicon";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     homebrew = {
       url = "github:koalalorenzo/home-manager-brew";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     # Aurora Silicon's Apple Silicon stack (kernel, Mesa, audio, Stage 2) for
-    # m1, see hosts/nixos/m1.nix. Not following our nixpkgs, so its binary
-    # cache matches.
+    # m1, see hosts/nixos/m1.nix, and through it nixos-apple-silicon, which
+    # it builds on. Not following our nixpkgs, so its binary cache matches.
     aurora.url = "github:aurora-silicon/nixos-aurora/channel-testing";
   };
   
-  outputs = { self, nixos-hardware, nix-darwin, nixos-apple-silicon, ... }@inputs:
+  outputs = { self, nixos-hardware, nix-darwin, ... }@inputs:
     {
       nixosConfigurations = 
         let
@@ -89,7 +85,9 @@
             gaming-pc = mkNixosSystem {} hosts/nixos/gaming-pc.nix;
             m1 = mkNixosSystem {
               imports = [
-                nixos-apple-silicon.nixosModules.apple-silicon-support
+                # nixos-apple-silicon as pinned by Aurora (its docs do the same),
+                # not our own input: Aurora's modules are tested against that one
+                inputs.aurora.inputs.apple-silicon.nixosModules.apple-silicon-support
               ];
             } hosts/nixos/m1.nix;
           };
