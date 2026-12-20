@@ -61,6 +61,15 @@ let
 in
 {
   config = lib.mkIf cfg.enable {
+    # At boot Moonshine starts before the user's systemd instance (no
+    # /run/user/<uid>) and before amdgpu is up (no Vulkan device), and with
+    # upstream's 100 ms restart delay it hits the start limit within a second
+    # and stays down. Retry every 5 s, without a limit, until both are ready.
+    systemd.services."moonshine@${user}" = {
+      startLimitIntervalSec = 0;
+      serviceConfig.RestartSec = "5s";
+    };
+
     services.moonshine = {
       enable = true;
       inherit user;

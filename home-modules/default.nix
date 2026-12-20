@@ -10,6 +10,7 @@
     ./gaming.nix
     ./fhsBash.nix
     ./linux.nix
+    ./wake-gaming-pc.nix
   ] ++ lib.optionals (osConfig ? system.defaults) [
     # Can't use config.lumpiastyHome.macos here — imports are evaluated before config,
     # causing infinite recursion. osConfig ? system.defaults detects nix-darwin.
