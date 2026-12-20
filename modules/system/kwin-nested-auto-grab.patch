@@ -1,0 +1,95 @@
+KWin, nested (Wayland backend): grab the host pointer while a client has
+the pointer locked, instead of only on Right Ctrl. Without the grab KWin
+creates no relative pointer, and a locked client (any shooter) gets no
+mouse motion. Used only for the streamed Plasma session, see
+game-streaming.nix.
+
+--- a/src/backends/wayland/wayland_backend.cpp
++++ b/src/backends/wayland/wayland_backend.cpp
+@@ -605,6 +605,13 @@
+     m_pointerLockRequested = !m_pointerLockRequested;
+ }
+ 
++void WaylandBackend::setHostPointerLock(bool locked)
++{
++    if (locked != m_pointerLockRequested) {
++        togglePointerLock();
++    }
++}
++
+ QList<CompositingType> WaylandBackend::supportedCompositors() const
+ {
+     QList<CompositingType> ret;
+--- a/src/backends/wayland/wayland_backend.h
++++ b/src/backends/wayland/wayland_backend.h
+@@ -229,6 +229,7 @@
+ 
+     bool supportsPointerLock();
+     void togglePointerLock();
++    Q_INVOKABLE void setHostPointerLock(bool locked);
+ 
+     QList<CompositingType> supportedCompositors() const override;
+ 
+--- a/src/pointer_input.cpp
++++ b/src/pointer_input.cpp
+@@ -15,6 +15,7 @@
+ 
+ #include "core/inputdevice.h"
+ #include "core/output.h"
++#include "core/outputbackend.h"
+ #include "cursorsource.h"
+ #include "decorations/decoratedwindow.h"
+ #include "effect/effecthandler.h"
+@@ -677,7 +678,23 @@
+     }
+     disconnectConfinedPointerRegionConnection();
+     m_confined = false;
+-    m_locked = false;
++    setLocked(false);
++}
++
++void PointerInputRedirection::setLocked(bool locked)
++{
++    if (m_locked == locked) {
++        return;
++    }
++    m_locked = locked;
++    // Running nested (Wayland backend), a client's pointer lock only gets
++    // relative motion while the host pointer is grabbed as well. Follow the
++    // client's lock instead of waiting for the Right Ctrl toggle. Looked up
++    // by name: other backends do not have the method.
++    OutputBackend *backend = kwinApp()->outputBackend();
++    if (backend && backend->metaObject()->indexOfMethod("setHostPointerLock(bool)") != -1) {
++        QMetaObject::invokeMethod(backend, "setHostPointerLock", Qt::QueuedConnection, Q_ARG(bool, locked));
++    }
+ }
+ 
+ void PointerInputRedirection::disconnectConfinedPointerRegionConnection()
+@@ -716,7 +733,7 @@
+     if (!canConstrain || focus()->surface() != m_constrainedSurface) {
+         disconnectConfinedPointerRegionConnection();
+         m_confined = false;
+-        m_locked = false;
++        setLocked(false);
+         if (m_constrainedSurface) {
+             m_constrainedSurface->setPointerConfined(false);
+             m_constrainedSurface->setPointerLocked(false);
+@@ -750,7 +767,7 @@
+     const bool shouldLock = s->lockedPointerRegion()
+         && s->lockedPointerRegion()->contains(focus()->mapToLocal(m_pos));
+     if (m_locked != shouldLock) {
+-        m_locked = shouldLock;
++        setLocked(shouldLock);
+         s->setPointerLocked(m_locked);
+         if (!shouldLock) {
+             const auto hint = s->lockedPointerHint();
+--- a/src/pointer_input.h
++++ b/src/pointer_input.h
+@@ -184,6 +184,7 @@
+     QPointF applyPointerConfinement(const QPointF &pos) const;
+     void disconnectConfinedPointerRegionConnection();
+     void disconnectPointerConstraintsConnection();
++    void setLocked(bool locked);
+     void breakPointerConstraints(SurfaceInterface *surface);
+     CursorImage *m_cursor;
+     QPointF m_pos;

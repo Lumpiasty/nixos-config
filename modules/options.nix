@@ -29,6 +29,18 @@ in
     gaming = lib.mkEnableOption "Enable options specific to gaming computers";
     scx = lib.mkEnableOption "Enable sched-ext";
     ipv6Mostly = lib.mkEnableOption "Enable IPv6-mostly (RFC 8925 + CLAT/464XLAT) support in NetworkManager";
+    gameStreaming = {
+      enable = lib.mkEnableOption "headless game streaming to Moonlight clients (Moonshine)";
+      vulkanDevice = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        example = "1002:73ff";
+        description = ''
+          vendor:device ID (see `lspci -nn`) of the GPU Moonshine renders and
+          encodes on, for hosts with more than one. Null leaves it to Mesa.
+        '';
+      };
+    };
     zfsArcMax = lib.mkOption {
       type = lib.types.nullOr lib.types.ints.positive;
       default = null;

@@ -16,6 +16,8 @@
     system/users.nix
     system/ssh.nix
     system/gaming.nix
+    system/game-streaming.nix
+    system/reboot-to-windows.nix
     system/ipv6-mostly.nix
     system/nix.nix
     system/zfs.nix

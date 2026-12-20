@@ -22,6 +22,7 @@
       vlc
       gimp
       ventoy-full-qt
+      moonlight-qt
       (
         runCommand "libreoffice-qt-stable" {
           buildInputs = [ makeWrapper ];

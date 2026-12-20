@@ -119,6 +119,11 @@
     enableTailscale = true;
     scx = true;
     ipv6Mostly = true;
+    gameStreaming = {
+      enable = true;
+      vulkanDevice = "1002:73ff"; # RX 6600, not the iGPU
+    };
+    rebootToWindows.enable = true;
   };
 
   virtualisation.vmVariant = {
