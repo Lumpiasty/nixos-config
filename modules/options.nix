@@ -29,6 +29,15 @@ in
     gaming = lib.mkEnableOption "Enable options specific to gaming computers";
     scx = lib.mkEnableOption "Enable sched-ext";
     ipv6Mostly = lib.mkEnableOption "Enable IPv6-mostly (RFC 8925 + CLAT/464XLAT) support in NetworkManager";
+    zfsArcMax = lib.mkOption {
+      type = lib.types.nullOr lib.types.ints.positive;
+      default = null;
+      example = 1073741824;
+      description = ''
+        ZFS ARC size limit in bytes, set at boot by zfs-arc-limit.service.
+        Null keeps the default of 20% of RAM.
+      '';
+    };
 
     users = {
       user = lib.mkEnableOption "Create user \"user\"";
