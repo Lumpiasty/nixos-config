@@ -107,5 +107,7 @@
         fi
       ''
     );
+
+    programs.opencode.enable = true;
   };
 }
