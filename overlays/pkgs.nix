@@ -11,6 +11,7 @@
     # Removed from nixpkgs (qt5 webengine EOL); this one uses TeamSpeak's bundled Qt
     teamspeak3 = final.callPackage ../pkgs/teamspeak3/package.nix { };
     box64-git = final.callPackage ../pkgs/box64-git/package.nix { };
+    lwjgl-freetype-arm64 = final.callPackage ../pkgs/lwjgl-freetype-arm64/package.nix { };
     # TeamSpeak removed beta5.2 (nixpkgs' version) from their server; 5.3 also
     # needs json-glib. Remove once nixpkgs has caught up.
     teamspeak6-client = assert final.lib.assertMsg

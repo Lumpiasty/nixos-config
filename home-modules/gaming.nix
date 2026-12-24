@@ -55,6 +55,11 @@ in {
       (prismlauncher.overrideAttrs (final: prev: {
         qtWrapperArgs = prev.qtWrapperArgs ++ [
           "--prefix XDG_DATA_DIRS : ${mangohud}/share"
+        ] ++ lib.optionals (pkgs.stdenv.hostPlatform.isLinux && pkgs.stdenv.hostPlatform.isAarch64) [
+          # Minecraft 26.3's LWJGL 3.4.3 metadata is missing the linux-arm64
+          # freetype native jar; point LWJGL at the matching official library.
+          "--set" "JDK_JAVA_OPTIONS"
+          "-Dorg.lwjgl.freetype.libname=${lwjgl-freetype-arm64}/lib/libfreetype.so"
         ];
       }))
       (steam.override {

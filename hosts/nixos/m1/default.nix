@@ -42,7 +42,7 @@
     sshd = true;
     users.user = true;
     laptop = true;
-    gaming = false; # nixpkgs' steam is x86_64-only; Aurora's is set in steam.nix
+    gaming = true; # nixpkgs' steam is x86_64-only; Aurora's is set in steam.nix
     enableTailscale = true;
     ipv6Mostly = true;
   };
