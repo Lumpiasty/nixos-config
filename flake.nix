@@ -52,8 +52,9 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     # Aurora Silicon's Apple Silicon stack (kernel, Mesa, audio, Stage 2) for
-    # m1, see hosts/nixos/m1.nix, and through it nixos-apple-silicon, which
-    # it builds on. Not following our nixpkgs, so its binary cache matches.
+    # m1, see hosts/nixos/m1.nix and modules/hardware/aurora.nix, and through
+    # it nixos-apple-silicon, which it builds on. Not following our nixpkgs, so
+    # its binary cache matches.
     aurora.url = "github:aurora-silicon/nixos-aurora/channel-testing";
   };
   
@@ -95,8 +96,18 @@
             # nixos-apple-silicon as pinned by Aurora (its docs do the same),
             # not our own input: Aurora's modules are tested against that one
             inputs.aurora.inputs.apple-silicon.nixosModules.apple-silicon-support
+            # Aurora's hardware modules; configured in modules/hardware/aurora.nix
+            inputs.aurora.nixosModules.hardware
+            # Writes Aurora's Stage 2 to the ESP on every bootloader install,
+            # checked (nixos-aurora docs/updates.md). The Asahi installer's
+            # Stage 1 is too old for aura's trial-then-commit, so the new
+            # m1n1/boot.bin replaces the old one directly (kept as boot.bin.old).
+            inputs.aurora.nixosModules.installed
+            # Reusable Aurora/Apple Silicon configuration; kept out of
+            # modules/default.nix because it needs Aurora's options above
+            ./modules/hardware/aurora.nix
           ];
-        } ./hosts/nixos/m1;
+        } ./hosts/nixos/m1.nix;
       };
       darwinConfigurations."MacBook-Pro-Macbook" = nix-darwin.lib.darwinSystem {
         modules = [

@@ -113,6 +113,19 @@ let
 in
 {
   options.lumpiasty.appleSilicon = {
+    enable = lib.mkEnableOption "Apple Silicon support via Aurora's stack";
+
+    board = lib.mkOption {
+      type = lib.types.str;
+      default = "j314s";
+      example = "j314s";
+      description = ''
+        Apple Silicon board identifier, used for Aurora's Stage 2 device tree
+        and aurora-stub qualification checks (e.g. j314s for the M1 Pro
+        MacBook Pro).
+      '';
+    };
+
     x86Emulation = lib.mkEnableOption ''
       FEX for running x86/x86-64 apps, in 4K page process trees on a kernel
       with per-process page sizes (Aurora's). Usage: `userpages 4k FEXBash`
