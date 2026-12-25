@@ -35,6 +35,9 @@ in
         nativeBuildInputs = old.nativeBuildInputs
           ++ [ pkgs."llvmPackages_${lib.versions.major kernel.stdenv.cc.version}".llvm ];
         makeFlags = builtins.filter (flag: !(lib.hasPrefix "CC=" flag)) old.makeFlags;
+        # kmodigest's signature is appended after the ELF; strip rewrites
+        # modules and drops it, which the kernel image's verify-modules rejects.
+        stripExclude = (old.stripExclude or [ ]) ++ [ "*.ko" ];
       });
     }));
   boot.supportedFilesystems.zfs = true;

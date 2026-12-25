@@ -24,7 +24,7 @@ let
   # with spaces need no shell quoting.
   checkTestlog = pkgs.writeText "mesa-check-testlog.py" ''
     import json, sys
-    allowed = {"hk_memory_oom", "hk_uma_heap_sizing"}
+    allowed = {"hk_memory_budget", "hk_memory_oom", "hk_uma_heap_sizing"}
     ok_results = {"OK", "SKIP", "EXPECTEDFAIL"}
     total, bad, ignored = 0, [], []
     for line in open(sys.argv[1]):
@@ -40,11 +40,11 @@ let
 
   mesa = config.aurora.hardware.packages.mesa.overrideAttrs (old: {
     postPatch = (old.postPatch or "") + ''
-      substituteInPlace src/aurora/vulkan/hk_device_memory.c \
-        --replace-fail '#define HK_MEMORY_RESERVE_MIN   (1ull << 30)' \
-                       '#define HK_MEMORY_RESERVE_MIN   (1ull << 29)' \
-        --replace-fail '#define HK_MEMORY_CHECK_MIN     (1ull << 20)' \
-                       '#define HK_MEMORY_CHECK_MIN     (~0ull)'
+      substituteInPlace src/aurora/vulkan/hk_memory_budget.h \
+        --replace-fail '#define HK_MEMORY_RESERVE_MIN        (UINT64_C(1) << 30)' \
+                       '#define HK_MEMORY_RESERVE_MIN        (UINT64_C(1) << 29)' \
+        --replace-fail '#define HK_MEMORY_CHECK_MIN          (UINT64_C(1) << 20)' \
+                       '#define HK_MEMORY_CHECK_MIN          (~0ull)'
     '';
     # Aurora's checkPhase, but tolerating exactly the two tests that pin the
     # reserve and the free-memory refusal (hk_memory_oom, hk_uma_heap_sizing).

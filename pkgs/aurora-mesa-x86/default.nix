@@ -9,11 +9,11 @@
 # handle any ELF architecture).
 { lib, runCommand, patchelf, binutils-unwrapped, guestMesa
 , stdenv, libdrm, expat, libxcb, libx11, libxext, libxxf86vm, libxshmfence
-, libxcb-keysyms, wayland, zstd, systemdLibs, libdisplay-info, elfutils }:
+, libxcb-keysyms, wayland, zlib, zstd, systemdLibs, libdisplay-info, elfutils }:
 let
   libs = [
     stdenv.cc.cc.lib libdrm expat libxcb libx11 libxext libxxf86vm libxshmfence
-    libxcb-keysyms wayland zstd systemdLibs libdisplay-info elfutils
+    libxcb-keysyms wayland zlib zstd systemdLibs libdisplay-info elfutils
   ];
   rpath = lib.makeLibraryPath libs;
 in
