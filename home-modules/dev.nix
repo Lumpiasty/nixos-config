@@ -108,6 +108,17 @@
       ''
     );
 
-    programs.opencode.enable = true;
+    programs.opencode = {
+      enable = true;
+      enableMcpIntegration = true;
+    };
+
+    programs.mcp.enable = true;
+    programs.mcp.servers = {
+      github.url = "https://api.githubcopilot.com/mcp/";
+      deepwiki.url = "https://mcp.deepwiki.com/mcp";
+      kaneo.url = "https://kaneo.lumpiasty.xyz/api/mcp";
+      nixos.command = lib.getExe pkgs.mcp-nixos;
+    };
   };
 }
