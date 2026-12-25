@@ -27,7 +27,7 @@
     sshd = true;
     users.user = true;
     laptop = true;
-    gaming = true; # nixpkgs' steam is x86_64-only; Aurora's is in modules/hardware/aurora.nix
+    gaming = true; # home-modules/gaming.nix uses Aurora's ARM64 Steam
     enableTailscale = true;
     ipv6Mostly = true;
 

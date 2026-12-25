@@ -37,9 +37,18 @@ let
     io_write
   '';
 
-  # nixpkgs' Lutris, Steam and Bottles are x86_64-only (Steam on m1 comes from
-  # Aurora's system module instead).
+  # nixpkgs' Lutris, Steam and Bottles are x86_64-only. Steam is installed on
+  # both architectures here: Aurora's native ARM64 client on Apple Silicon
+  # (configured in modules/hardware/aurora.nix), nixpkgs' wrapped client on
+  # x86_64.
   isX86Linux = pkgs.stdenv.hostPlatform.isLinux && pkgs.stdenv.hostPlatform.isx86_64;
+
+  steamPackage =
+    if pkgs.stdenv.hostPlatform.isAarch64
+    then osConfig.lumpiasty.appleSilicon.steamPackage
+    else pkgs.steam.override {
+      extraPkgs = pkgs': with pkgs'; [ mangohud gamescope ];
+    };
 
 in {
   options.lumpiastyHome.gaming = lib.mkEnableOption "Gaming account";
@@ -67,11 +76,9 @@ in {
             "-Dorg.lwjgl.freetype.libname=${lwjgl-freetype-arm64}/lib/libfreetype.so"
           ];
         }))
+        steamPackage
       ]
       ++ lib.optionals isX86Linux [
-        (steam.override {
-          extraPkgs = pkgs': with pkgs'; [ mangohud gamescope ];
-        })
         bottles
       ];
   };

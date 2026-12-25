@@ -126,6 +126,16 @@ in
       '';
     };
 
+    steamPackage = lib.mkOption {
+      type = lib.types.package;
+      default = pkgs.steam;
+      defaultText = lib.literalExpression "pkgs.steam";
+      description = ''
+        Steam package for the user on Apple Silicon. Aurora's native ARM64
+        client on Aurora's kernel, installed by home-modules/gaming.nix.
+      '';
+    };
+
     x86Emulation = lib.mkEnableOption ''
       FEX for running x86/x86-64 apps, in 4K page process trees on a kernel
       with per-process page sizes (Aurora's). Usage: `userpages 4k FEXBash`

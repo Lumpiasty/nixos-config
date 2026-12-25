@@ -9,7 +9,8 @@
     services.pipewire = {
       enable = true;
       alsa.enable = true;
-      alsa.support32Bit = true;
+      # 32-bit x86 PulseAudio compatibility for Steam is x86_64-only.
+      alsa.support32Bit = pkgs.stdenv.hostPlatform.isx86_64;
       pulse.enable = true;
       # If you want to use JACK applications, uncomment this
       #jack.enable = true;

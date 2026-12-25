@@ -1,13 +1,17 @@
 { config, lib, pkgs, modulesPath, ... }:
 {
   config = lib.mkIf config.lumpiasty.gaming {
-    # https://github.com/NixOS/nixpkgs/blob/10e687235226880ed5e9f33f1ffa71fe60f2638a/nixos/modules/programs/steam.nix
+    # Steam on x86_64 needs the 32-bit driver/audio stack; on ARM64 Aurora's
+    # Steam and FEX carry their x86 libraries themselves.
     hardware.graphics = {
       enable = true;
-      enable32Bit = true;
+      enable32Bit = pkgs.stdenv.hostPlatform.isx86_64;
     };
-    services.pulseaudio.support32Bit = config.services.pulseaudio.enable;
-    services.pipewire.alsa.support32Bit = config.services.pipewire.alsa.enable;
+    hardware.steam-hardware.enable = true;
+    services.pulseaudio.support32Bit =
+      pkgs.stdenv.hostPlatform.isx86_64 && config.services.pulseaudio.enable;
+    services.pipewire.alsa.support32Bit =
+      pkgs.stdenv.hostPlatform.isx86_64 && config.services.pipewire.alsa.enable;
     programs.gamemode = {
       enable = true;
       settings = {
