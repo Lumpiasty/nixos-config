@@ -33,6 +33,21 @@ in
       prev.proton-vpn.overrideAttrs (old: {
         dontCheckPythonMetadata = true;
       });
+    # devenv pins Nix 2.35, but nixComponents_git now uses libgit2 2.0
+    # (for Nix 2.37), which Nix 2.35 doesn't compile against. Build it with
+    # nixComponents_2_35 like upstream nixpkgs does.
+    devenv =
+      let
+        fixed = prev.devenv.override {
+          nixVersions = prev.nixVersions // {
+            nixComponents_git = prev.nixVersions.nixComponents_2_35;
+          };
+        };
+      in
+      assert final.lib.assertMsg
+        (fixed.drvPath != prev.devenv.drvPath)
+        "nixpkgs now builds devenv against nixComponents_2_35 — remove the override in overlays/pkgs.nix";
+        fixed;
     headset-battery-indicator = assert final.lib.assertMsg
       (!(prev ? headset-battery-indicator))
       "nixpkgs now ships headset-battery-indicator — compare versions and remove the local package in pkgs/headset-battery-indicator/ and overlay if it's caught up";
