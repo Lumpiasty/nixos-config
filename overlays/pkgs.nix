@@ -22,6 +22,14 @@ in
       (final.lib.versionOlder prev.networkmanager.version "1.59")
       "nixpkgs now ships NetworkManager ${prev.networkmanager.version} >= 1.59 — remove the override in overlays/pkgs.nix and pkgs/networkmanager-dev/ if the patches are no longer needed";
       prev.callPackage ../pkgs/networkmanager-dev/package.nix { };
+    # proton-vpn's Python project is proton-vpn-gtk-app; nixpkgs PR #607213
+    # sets dontCheckPythonMetadata. Remove once that reaches our nixpkgs.
+    proton-vpn = assert final.lib.assertMsg
+      (!(prev.proton-vpn.dontCheckPythonMetadata or false))
+      "nixpkgs now sets dontCheckPythonMetadata for proton-vpn — remove the override in overlays/pkgs.nix";
+      prev.proton-vpn.overrideAttrs (old: {
+        dontCheckPythonMetadata = true;
+      });
     headset-battery-indicator = assert final.lib.assertMsg
       (!(prev ? headset-battery-indicator))
       "nixpkgs now ships headset-battery-indicator — compare versions and remove the local package in pkgs/headset-battery-indicator/ and overlay if it's caught up";
