@@ -1,3 +1,18 @@
+{ prismlauncher-meta }:
+
+let
+  # PrismLauncher's metadata generator adds linux-arm64 natives for LWJGL
+  # 3.4.3-mojang-2.15.0 (and other versions) via these patches. Once it also
+  # covers 3.4.3-mojang-2.15.0.3 (the version Minecraft 26.3 pins), the
+  # lwjgl-freetype workaround below is obsolete.
+  lwjglFreetypePatched = builtins.any (patch:
+    builtins.elem "org.lwjgl:lwjgl-freetype:3.4.3-mojang-2.15.0.3" (patch.match or [ ])
+    && builtins.any (lib:
+      builtins.match "org\\.lwjgl:lwjgl-freetype-natives-linux-arm64:.*" (lib.name or "") != null
+      && builtins.any (rule: (rule.os.name or "") == "linux-arm64") (lib.rules or [ ])
+    ) (patch.additionalLibraries or [ ])
+  ) (builtins.fromJSON (builtins.readFile "${prismlauncher-meta}/meta/common/mojang-library-patches.json"));
+in
 [
   (final: prev: {
     # NetworkManager 1.57.4-dev: adds ipv4.clat (CLAT/464XLAT) needed for IPv6-mostly.
@@ -12,11 +27,16 @@
       "nixpkgs now ships headset-battery-indicator — compare versions and remove the local package in pkgs/headset-battery-indicator/ and overlay if it's caught up";
       final.callPackage ../pkgs/headset-battery-indicator/package.nix { };
     # Removed from nixpkgs (qt5 webengine EOL); this one uses TeamSpeak's bundled Qt
-    teamspeak3 = final.callPackage ../pkgs/teamspeak3/package.nix { };
+    teamspeak3 = assert final.lib.assertMsg
+      (!(prev ? teamspeak3) || !(builtins.tryEval (builtins.seq prev.teamspeak3 true)).success)
+      "nixpkgs provides teamspeak3 again — compare it with pkgs/teamspeak3/ and remove the override in overlays/pkgs.nix if it's no longer needed";
+      final.callPackage ../pkgs/teamspeak3/package.nix { };
     box64-git = assert final.lib.assertMsg
       (final.lib.versionOlder prev.box64.version "0.4.5")
       "nixpkgs now ships box64 ${prev.box64.version} >= 0.4.5 — remove the override in overlays/pkgs.nix and pkgs/box64-git/ if the 16K page and glibc fixes are no longer needed";
       final.callPackage ../pkgs/box64-git/package.nix { };
-    lwjgl-freetype-arm64 = final.callPackage ../pkgs/lwjgl-freetype-arm64/package.nix { };
+    lwjgl-freetype-arm64 = assert final.lib.assertMsg (!lwjglFreetypePatched)
+      "PrismLauncher metadata now patches lwjgl-freetype 3.4.3-mojang-2.15.0.3 with linux-arm64 natives — remove the lwjgl-freetype-arm64 override in overlays/pkgs.nix, the local package in pkgs/lwjgl-freetype-arm64/, and the JDK_JAVA_OPTIONS workaround in home-modules/gaming.nix";
+      final.callPackage ../pkgs/lwjgl-freetype-arm64/package.nix { };
   })
 ]

@@ -56,6 +56,12 @@
     # it nixos-apple-silicon, which it builds on. Not following our nixpkgs, so
     # its binary cache matches.
     aurora.url = "github:aurora-silicon/nixos-aurora/channel-testing";
+    # PrismLauncher component metadata: used only to detect when its LWJGL
+    # 3.4.3-mojang-2.15.0.3 arm64 workaround (see overlays/pkgs.nix) is fixed.
+    prismlauncher-meta = {
+      url = "github:PrismLauncher/meta/main";
+      flake = false;
+    };
   };
   
   outputs = { self, nix-darwin, ... }@inputs:
@@ -63,7 +69,7 @@
       # Overlays, in application order: common to every system, then the
       # NixOS-only ones (see mkNixosSystem), then our own packages.
       commonOverlays = [ inputs.claude-code.overlays.default ];
-      localOverlays = import ./overlays/pkgs.nix;
+      localOverlays = import ./overlays/pkgs.nix { inherit (inputs) prismlauncher-meta; };
 
       # The platform comes from each host (nixpkgs.hostPlatform, set by the
       # CPU modules or the host itself).

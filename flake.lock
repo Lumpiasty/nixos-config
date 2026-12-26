@@ -583,6 +583,23 @@
         "type": "github"
       }
     },
+    "prismlauncher-meta": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796935594,
+        "narHash": "sha256-/grZoBLqnCgrJRpib5xggTwvEarFG1bDsqht/szRt4w=",
+        "owner": "PrismLauncher",
+        "repo": "meta",
+        "rev": "66f1f8d4cc2791155b9127a16c6d8c27527446f7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "PrismLauncher",
+        "ref": "main",
+        "repo": "meta",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "acer-wmi-ext": "acer-wmi-ext",
@@ -596,7 +613,8 @@
         "nix-flatpak": "nix-flatpak",
         "nix-sweep": "nix-sweep",
         "nixpkgs": "nixpkgs_3",
-        "plasma-manager": "plasma-manager"
+        "plasma-manager": "plasma-manager",
+        "prismlauncher-meta": "prismlauncher-meta"
       }
     },
     "rust-overlay": {
