@@ -58,7 +58,6 @@
       dig
       whois
       mtr
-      nodejs_24
       codex
       claude-code
       dua
