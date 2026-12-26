@@ -1,18 +1,5 @@
 { prismlauncher-meta }:
 
-let
-  # PrismLauncher's metadata generator adds linux-arm64 natives for LWJGL
-  # 3.4.3-mojang-2.15.0 (and other versions) via these patches. Once it also
-  # covers 3.4.3-mojang-2.15.0.3 (the version Minecraft 26.3 pins), the
-  # lwjgl-freetype workaround below is obsolete.
-  lwjglFreetypePatched = builtins.any (patch:
-    builtins.elem "org.lwjgl:lwjgl-freetype:3.4.3-mojang-2.15.0.3" (patch.match or [ ])
-    && builtins.any (lib:
-      builtins.match "org\\.lwjgl:lwjgl-freetype-natives-linux-arm64:.*" (lib.name or "") != null
-      && builtins.any (rule: (rule.os.name or "") == "linux-arm64") (lib.rules or [ ])
-    ) (patch.additionalLibraries or [ ])
-  ) (builtins.fromJSON (builtins.readFile "${prismlauncher-meta}/meta/common/mojang-library-patches.json"));
-in
 [
   (final: prev: {
     # Nested KWin auto-grabs the host pointer while a client has pointer lock
@@ -61,8 +48,22 @@ in
       (final.lib.versionOlder prev.box64.version "0.4.5")
       "nixpkgs now ships box64 ${prev.box64.version} >= 0.4.5 — remove the override in overlays/pkgs.nix and pkgs/box64-git/ if the 16K page and glibc fixes are no longer needed";
       final.callPackage ../pkgs/box64-git/package.nix { };
-    lwjgl-freetype-arm64 = assert final.lib.assertMsg (!lwjglFreetypePatched)
-      "PrismLauncher metadata now patches lwjgl-freetype 3.4.3-mojang-2.15.0.3 with linux-arm64 natives — remove the lwjgl-freetype-arm64 override in overlays/pkgs.nix, the local package in pkgs/lwjgl-freetype-arm64/, and the JDK_JAVA_OPTIONS workaround in home-modules/gaming.nix";
-      final.callPackage ../pkgs/lwjgl-freetype-arm64/package.nix { };
+    lwjgl-freetype-arm64 =
+      let
+        # PrismLauncher's metadata generator adds linux-arm64 natives for LWJGL
+        # 3.4.3-mojang-2.15.0 (and other versions) via these patches. Once it also
+        # covers 3.4.3-mojang-2.15.0.3 (the version Minecraft 26.3 pins), the
+        # lwjgl-freetype workaround below is obsolete.
+        lwjglFreetypePatched = builtins.any (patch:
+          builtins.elem "org.lwjgl:lwjgl-freetype:3.4.3-mojang-2.15.0.3" (patch.match or [ ])
+          && builtins.any (lib:
+            builtins.match "org\\.lwjgl:lwjgl-freetype-natives-linux-arm64:.*" (lib.name or "") != null
+            && builtins.any (rule: (rule.os.name or "") == "linux-arm64") (lib.rules or [ ])
+          ) (patch.additionalLibraries or [ ])
+        ) (builtins.fromJSON (builtins.readFile "${prismlauncher-meta}/meta/common/mojang-library-patches.json"));
+      in
+      assert final.lib.assertMsg (!lwjglFreetypePatched)
+        "PrismLauncher metadata now patches lwjgl-freetype 3.4.3-mojang-2.15.0.3 with linux-arm64 natives — remove the lwjgl-freetype-arm64 override in overlays/pkgs.nix, the local package in pkgs/lwjgl-freetype-arm64/, and the JDK_JAVA_OPTIONS workaround in home-modules/gaming.nix";
+        final.callPackage ../pkgs/lwjgl-freetype-arm64/package.nix { };
   })
 ]
