@@ -9,14 +9,14 @@
 
 python3Packages.buildPythonApplication rec {
   pname = "headset-battery-indicator";
-  version = "2.3.2";
+  version = "2.3.3";
   pyproject = true;
 
   src = fetchFromGitHub {
     owner = "ruflas";
     repo = "headset-battery-indicator";
     tag = "v${version}";
-    hash = "sha256-e9o8ECUjmu+G8OgEKjtshs1mFz4EXh30xrwL5Fx3lcQ=";
+    hash = "sha256-RwiwCon45MJXJoPBra4+1rHAErPAB+QcYHlEIVJVJOQ=";
   };
 
   build-system = [ python3Packages.setuptools ];
