@@ -105,6 +105,13 @@ in
        install. The host imports aurora.nixosModules.hardware and
        aurora.nixosModules.installed. */
     hardware.asahi.enable = true;
+    # Aurora supplies the AVD firmware (the pinned 2026-11-21 avd-fw with
+    # per-codec VP pools and multi-VP decoding) and the VA-API driver below.
+    # nixos-apple-silicon's video module defaults avd.enable to true and adds
+    # its older pkgs.avd-fw, whose files shadow Aurora's in the combined
+    # firmware tree. Disable it; Aurora's hardware.firmware entry and
+    # libva-v4l2-request-avd cover the decoder.
+    hardware.asahi.avd.enable = false;
     # Aurora's firmware handoff and audio replace nixos-apple-silicon's, as in
     # nixos-aurora's own default module.
     hardware.asahi.extractPeripheralFirmware = false;
@@ -211,6 +218,24 @@ in
       '')
     ];
 
+    # --- Firmware / AVD decode --------------------------------------------
+    # Aurora points firmware_class.path at /run/aurora-firmware/vendorfw, and
+    # the kernel falls back to /lib/firmware. That was a real directory on this
+    # install (only an empty vendor/), not the symlink to
+    # /run/current-system/firmware that Aurora's restore-search-path.sh only
+    # creates when the path is absent. The fallback therefore saw neither
+    # apple/avd-fw-v3-t0.bin (apple_avd failed to probe, so no /dev/video AVD
+    # node for VA-API) nor regulatory.db. Replace it during activation, before
+    # stage-2 udev coldplug probes devices.
+    system.activationScripts.auroraFirmwareFallback = {
+      deps = [ "auroraFirmwarePath" ];
+      text = ''
+        if [ -d /lib/firmware ] && [ ! -L /lib/firmware ]; then
+          rm -rf /lib/firmware
+        fi
+        ln -sfn /run/current-system/firmware /lib/firmware
+      '';
+    };
     # --- Mesa --------------------------------------------------------------
     # Aurora's hardware module sets this with mkOverride 900; a plain
     # definition wins.
@@ -232,6 +257,25 @@ in
       "speakerguardd-v2-switchtest" "speakerguardd-v2-seat" "speakerguardd-v2-sleep"
       "aurora-speaker-upgrade"
     ] (_: { enable = false; }) // {
+      # On a live switch, activation runs before /run/current-system moves to
+      # the new generation, and apple_avd has already failed its boot probe.
+      # Retry after the switch (or on any boot where udev raced the path).
+      aurora-avd-reprobe = {
+        description = "Retry Apple Video Decoder probe after firmware path repair";
+        wantedBy = [ "multi-user.target" ];
+        after = [ "local-fs.target" "systemd-udevd.service" "aurora-vendor-firmware.service" ];
+        serviceConfig.Type = "oneshot";
+        script = ''
+          for dev in /sys/bus/platform/devices/*.avd; do
+            [ -e "$dev" ] || continue
+            name="''${dev##*/}"
+            if [ ! -e "/sys/bus/platform/drivers/avd/$name" ]; then
+              ${pkgs.kmod}/bin/modprobe -r apple_avd 2>/dev/null || true
+              ${pkgs.kmod}/bin/modprobe apple_avd 2>/dev/null || true
+            fi
+          done
+        '';
+      };
       # The kernel interlock is armed by aurora-speaker-stack, which refuses
       # unless speaker-stack.conf selects speakersafetyd and WirePlumber's
       # speaker DSP chain is complete.
