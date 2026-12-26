@@ -1,6 +1,6 @@
-# NetworkManager 1.57.4-dev — development snapshot with ipv4.clat (CLAT/464XLAT) support.
-# Required for IPv6-mostly / RFC 8925 + RFC 6877 on NixOS until 1.58 stable lands in nixpkgs.
-# Remove this override once nixpkgs ships networkmanager >= 1.58.
+# NetworkManager patch for IPv6-mostly / RFC 8925 + RFC 6877 (CLAT/464XLAT):
+# skips deprecated prefixes when selecting the CLAT prefix.
+# Remove this override once nixpkgs ships networkmanager >= 1.59.
 {
   networkmanager
 }:
