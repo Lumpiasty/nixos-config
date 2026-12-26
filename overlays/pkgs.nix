@@ -12,18 +12,5 @@
     teamspeak3 = final.callPackage ../pkgs/teamspeak3/package.nix { };
     box64-git = final.callPackage ../pkgs/box64-git/package.nix { };
     lwjgl-freetype-arm64 = final.callPackage ../pkgs/lwjgl-freetype-arm64/package.nix { };
-    # TeamSpeak removed beta5.2 (nixpkgs' version) from their server; 5.3 also
-    # needs json-glib. Remove once nixpkgs has caught up.
-    teamspeak6-client = assert final.lib.assertMsg
-      (prev.teamspeak6-client.version == "6.0.0-beta5.2")
-      "nixpkgs now ships teamspeak6-client ${prev.teamspeak6-client.version}, remove the override in overlays/pkgs.nix";
-      prev.teamspeak6-client.overrideAttrs (old: rec {
-        version = "6.0.0-beta5.3";
-        src = final.fetchurl {
-          url = "https://files.teamspeak-services.com/pre_releases/client/${version}/teamspeak-client.tar.xz";
-          hash = "sha256-huSjPe8suSKbhvvaNLsRKYVfu76YcM6oIUGZFL83jTU=";
-        };
-        propagatedBuildInputs = old.propagatedBuildInputs ++ [ final.json-glib ];
-      });
   })
 ]
