@@ -10,7 +10,10 @@
     headset-battery-indicator = final.callPackage ../pkgs/headset-battery-indicator/package.nix { };
     # Removed from nixpkgs (qt5 webengine EOL); this one uses TeamSpeak's bundled Qt
     teamspeak3 = final.callPackage ../pkgs/teamspeak3/package.nix { };
-    box64-git = final.callPackage ../pkgs/box64-git/package.nix { };
+    box64-git = assert final.lib.assertMsg
+      (final.lib.versionOlder prev.box64.version "0.4.5")
+      "nixpkgs now ships box64 ${prev.box64.version} >= 0.4.5 — remove the override in overlays/pkgs.nix and pkgs/box64-git/ if the 16K page and glibc fixes are no longer needed";
+      final.callPackage ../pkgs/box64-git/package.nix { };
     lwjgl-freetype-arm64 = final.callPackage ../pkgs/lwjgl-freetype-arm64/package.nix { };
   })
 ]
