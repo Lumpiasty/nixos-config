@@ -29,9 +29,7 @@ let
   # the pointer) only while the host pointer is grabbed, toggled with Right
   # Ctrl, which a MacBook keyboard lacks. Patched to grab it while a client
   # has the pointer locked. Only the streamed session runs this build.
-  kwinNested = pkgs.kdePackages.kwin.overrideAttrs (old: {
-    patches = (old.patches or [ ]) ++ [ ./kwin-nested-auto-grab.patch ];
-  });
+  kwinNested = pkgs.kwin-nested-auto-grab;
   # Found on PATH by kwin_wayland_wrapper. Opens KWin's window at the stream's
   # size: started at its default size, the host compositor resizes it, and
   # the picture flickers.

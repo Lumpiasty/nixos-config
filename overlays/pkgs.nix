@@ -15,6 +15,9 @@ let
 in
 [
   (final: prev: {
+    # Nested KWin auto-grabs the host pointer while a client has pointer lock
+    # (for the streamed Plasma session in modules/system/game-streaming.nix).
+    kwin-nested-auto-grab = final.callPackage ../pkgs/kwin-nested-auto-grab/package.nix { };
     # NetworkManager 1.57.4-dev: adds ipv4.clat (CLAT/464XLAT) needed for IPv6-mostly.
     # Used via networking.networkmanager.package — does not replace pkgs.networkmanager globally.
     # Remove once nixpkgs ships networkmanager >= 1.59 stable.
