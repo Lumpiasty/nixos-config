@@ -50,6 +50,22 @@
           "nixpkgs now builds devenv against nixComponents_2_35 — remove the override in overlays/pkgs.nix"
           fixed;
 
+      # mcp now serializes the OAuth client's issuer field, but fastmcp 3.4.7's
+      # storage snapshot test doesn't expect it yet.
+      pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
+        (pythonFinal: pythonPrev: {
+          fastmcp = assertStillNeeded
+            (!((builtins.elem "test_storage_data_structure" (pythonPrev.fastmcp.disabledTests or [ ]))
+              || pythonPrev.fastmcp.version != "3.4.7"))
+            "nixpkgs fastmcp is updated or disables test_storage_data_structure — remove the override in overlays/pkgs.nix"
+            (pythonPrev.fastmcp.overridePythonAttrs (old: {
+              disabledTests = (old.disabledTests or [ ]) ++ [
+                "test_storage_data_structure"
+              ];
+            }));
+        })
+      ];
+
       headset-battery-indicator = assertStillNeeded
         (!(prev ? headset-battery-indicator))
         "nixpkgs now ships headset-battery-indicator — compare versions and remove the local package in pkgs/headset-battery-indicator/ and overlay if it's caught up"
