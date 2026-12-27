@@ -1,5 +1,26 @@
 { config, lib, pkgs, osConfig, ... }:
 
+let
+  # Home Manager's enableMcpIntegration currently emits OpenCode's deprecated
+  # flat `mcp.<name>` layout. Emit the V2 `mcp.servers` shape ourselves, keeping
+  # Code Mode enabled for MCP tools; the codemode-tool-index plugin makes their
+  # names and descriptions visible to the model immediately.
+  opencodeMcpServer = server:
+    if server.url != null then
+      {
+        type = "remote";
+        inherit (server) url;
+      }
+      // lib.optionalAttrs (server.headers != { }) { inherit (server) headers; }
+    else
+      {
+        type = "local";
+        command = [ server.command ] ++ server.args;
+      }
+      // lib.optionalAttrs (server.env != { }) {
+        environment = lib.hm.mcp.renderEnv (p: "{file:${p}}") server.env;
+      };
+in
 {
   options.lumpiastyHome.dev = lib.mkEnableOption "Dev account";
 
@@ -109,8 +130,11 @@
 
     programs.opencode = {
       enable = true;
-      enableMcpIntegration = true;
+      settings.mcp.servers = lib.mapAttrs (_: opencodeMcpServer) config.programs.mcp.servers;
     };
+
+    xdg.configFile."opencode/plugins/codemode-tool-index.ts".source =
+      ./opencode/plugins/codemode-tool-index.ts;
 
     programs.mcp.enable = true;
     programs.mcp.servers = {
