@@ -82,6 +82,7 @@ in
       codex
       claude-code
       dua
+      sshfs
     ] ++ lib.filter (lib.meta.availableOn pkgs.stdenv.hostPlatform) [
       winbox4
     ];
