@@ -14,6 +14,9 @@ in
     # Install system-wide docker because rootless causes issues with binfmt
     virtualisation.docker.enable = config.lumpiasty.pc;
 
+    # Let containerlab write to /etc/hosts on dev machines
+    environment.etc.hosts.mode = lib.mkIf config.lumpiasty.pc "0644";
+
     # # Binfmt for aarch64 emulation
     # boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
     # boot.binfmt.preferStaticEmulators = true;
