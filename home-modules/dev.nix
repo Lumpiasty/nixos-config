@@ -131,7 +131,28 @@ in
 
     programs.opencode = {
       enable = true;
-      settings.mcp.servers = lib.mapAttrs (_: opencodeMcpServer) config.programs.mcp.servers;
+      settings = {
+        mcp.servers = lib.mapAttrs (_: opencodeMcpServer) config.programs.mcp.servers;
+        providers.splash = {
+          name = "Splash";
+          package = "@opencode/ai/providers/openai-compatible";
+          settings.baseURL = "http://100.96.188.75:8000/v1";
+          compatibility.reasoningField = "reasoning_content";
+          models.glimmer_1_5 = {
+            name = "Muse Glimmer 1.5";
+            limit.context = 1048576;
+            capabilities = {
+              tools = true;
+              input = [ "text" "image" "pdf" ];
+              output = [ "text" ];
+              reasoning = {
+                supported = true;
+                effort = [ "low" "medium" "high" "xhigh" ];
+              };
+            };
+          };
+        };
+      };
     };
 
     xdg.configFile."opencode/plugins/codemode-tool-index.ts".source =
