@@ -1,0 +1,36 @@
+{
+  "meta": {
+    "name": "opencode-sbx",
+    "description": "OpenCode in a nono sandbox (base/open): one agent clone + per-agent state + scratch, NixOS paths read-only, egress unrestricted. Use opencode-sbx --net strict for the allowlist profile."
+  },
+  "workdir": { "access": "readwrite" },
+  "filesystem": {
+    "allow": [
+      // With linux.isolate.mounts this grants the session's private /tmp
+      // tmpfs, not the host /tmp (grants under a mask apply inside it).
+      "/tmp",
+      "$XDG_DATA_HOME/opencode",
+      "$XDG_STATE_HOME/opencode",
+      "$XDG_CACHE_HOME",
+      "$XDG_CONFIG_HOME/opencode"
+    ],
+    "read": [
+      "/nix/store",
+      "/etc/profiles",
+      "/run/current-system/sw",
+      "$HOME/.nix-profile",
+      "$HOME/.local/state/nix/profile"
+    ],
+    "unix_socket": ["/nix/var/nix/daemon-socket/socket"]
+  },
+  "linux": {
+    // Private /tmp plus D-Bus/container/runtime socket masks. Bun extracts
+    // OpenTUI's embedded .so into TMPDIR and dlopens it; the launcher sets
+    // TMPDIR to the writable agent scratch dir, so this works inside the
+    // namespace (without a writable TMPDIR Bun falls back to /$bunfs and fails).
+    "isolate": { "mounts": true },
+    // Defense in depth: pathname AF_UNIX sockets default-deny, only
+    // filesystem.unix_socket grants are reachable.
+    "af_unix_mediation": "pathname"
+  }
+}

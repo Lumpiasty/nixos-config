@@ -1,0 +1,53 @@
+{
+  "meta": {
+    "name": "opencode-sbx-strict",
+    "description": "OpenCode in a nono sandbox (strict): like opencode-sbx, but egress goes through a domain allowlist proxy and the agent gets its own network namespace. The Splash host is added by the launcher via --allow-domain."
+  },
+  "workdir": { "access": "readwrite" },
+  "filesystem": {
+    "allow": [
+      // With linux.isolate.mounts this grants the session's private /tmp
+      // tmpfs, not the host /tmp (grants under a mask apply inside it).
+      "/tmp",
+      "$XDG_DATA_HOME/opencode",
+      "$XDG_STATE_HOME/opencode",
+      "$XDG_CACHE_HOME",
+      "$XDG_CONFIG_HOME/opencode"
+    ],
+    "read": [
+      "/nix/store",
+      "/etc/profiles",
+      "/run/current-system/sw",
+      "$HOME/.nix-profile",
+      "$HOME/.local/state/nix/profile"
+    ],
+    "unix_socket": ["/nix/var/nix/daemon-socket/socket"]
+  },
+  "network": {
+    "allow_domain": [
+      "api.githubcopilot.com",
+      "mcp.deepwiki.com",
+      "kaneo.lumpiasty.xyz",
+      "github.com",
+      "api.github.com",
+      "raw.githubusercontent.com",
+      "objects.githubusercontent.com",
+      "registry.npmjs.org",
+      "pypi.org",
+      "files.pythonhosted.org",
+      "crates.io",
+      "cache.nixos.org",
+      "channels.nixos.org",
+      "opencode.ai",
+      "*.opencode.ai"
+    ]
+  },
+  "linux": {
+    // Network namespace: own loopback + egress only through the proxy.
+    // Mounts: private /tmp plus D-Bus/container socket masks (the launcher
+    // puts TMPDIR in the writable scratch dir so Bun's OpenTUI .so loads).
+    // AF_UNIX mediation keeps pathname sockets default-deny on top.
+    "isolate": { "network": true, "loopback": true, "mounts": true },
+    "af_unix_mediation": "pathname"
+  }
+}
